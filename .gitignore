@@ -1,0 +1,21 @@
+# personnel : profil, parties, réglages
+/data/
+
+# Stockfish : le logiciel le télécharge lui-même
+/engine/
+
+# trop gros pour GitHub (voir README)
+*.exe
+*.zip
+*.db
+*.jsonl
+
+# se refabrique tout seul
+node_modules/
+dist/
+target/
+gen/
+__pycache__/
+/bots/fabrique/cerveau.mjs
+/bots/fabrique/evalmath.mjs
+/bots/fabrique/bilan.json

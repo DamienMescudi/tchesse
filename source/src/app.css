@@ -1,0 +1,225 @@
+/* Règles de l'interface :
+   1. un échiquier à gauche, un panneau à droite, au même endroit partout ;
+   2. une seule police, cinq tailles ; les titres sont en version large ;
+   3. ce qui réagit au survol se clique, le reste ne bouge pas ;
+   4. tout est noir et argent ; une couleur veut toujours dire quelque chose (verdict, réussite, erreur) ;
+   5. un seul gros bouton clair par écran, en bas du panneau : l'action principale ;
+   6. tout est plat ; le panneau va jusqu'aux bords de la fenêtre. */
+:root {
+  --t1: 25px;
+  --t2: 19px;
+  --t3: 15.5px;
+  --t4: 14px;
+  --t5: 12.5px;
+  --pan: clamp(352px, 28.5vw, 404px);
+  --doux: cubic-bezier(0.25, 0.75, 0.2, 1);
+  --titre-h: 32px;
+  --rail-l: 96px;
+  --joueur-h: 42px;
+}
+:root {
+  color-scheme: dark;
+  --sol: #060708;
+  --sol-haut: #101214;
+  --rail: #030404;
+  --sur-sol: #f2f4f5;
+  --sur-sol2: #a2a9b0;
+  --panneau: #0d0f10;
+  --creux: #141719;
+  --creux2: #1e2225;
+  --trait: #2a2e33;
+  --texte: #f2f4f5;
+  --texte2: #a6adb4;
+  --relief: #1e2225;
+  --relief-bord: #3a4046;
+  --prim: #d6dbe0;
+  --prim-haut: #ffffff;
+  --sur-prim: #0b0c0e;
+  --accent: #f2f4f5;
+  --choisi: #2a2f35;
+  --vert: #3fa15a;
+  --rouge: #d8432e;
+  --bien: #7fd296;
+  --mal: #ff8b78;
+  --nul: #868e96;
+  --bien-doux: #12261a;
+  --mal-doux: #371a15;
+  /* le grain ne va que sur le fond, jamais sous un texte à lire */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { font: 500 var(--t4)/1.45 'Mona Sans Variable', sans-serif; font-stretch: 100%; overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; cursor: default; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--prim-haut); outline-offset: 2px; }
+p { margin: 0; text-wrap: pretty; }
+h1, h2, h3 { margin: 0; font-weight: 750; line-height: 1.2; text-wrap: balance; }
+h1, h2 { font-stretch: 118%; }
+h1 { font-size: var(--t1); letter-spacing: -0.015em; }
+h2 { font-size: var(--t2); letter-spacing: -0.01em; }
+h3 { font-size: var(--t4); }
+strong, b { font-weight: 700; }
+::selection { background: var(--prim); color: var(--sur-prim); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--texte2) 40%, transparent); border-radius: 3px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--texte2); }
+
+.petit { font-size: var(--t5); line-height: 1.4; }
+.doux { color: var(--texte2); }
+.chiffres { white-space: nowrap; }
+
+/* ---------- boutons ---------- */
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 13px; border-radius: 3px; background: var(--relief); color: var(--texte); font-weight: 650; line-height: 1.25; text-align: center; transition: background 0.12s, color 0.12s; }
+.bouton:hover:not(:disabled) { background: #2d3237; }
+.bouton:active:not(:disabled) { background: #3a4046; }
+.bouton:disabled { opacity: 0.45; }
+.bouton.fort { background: #e9ecee; color: var(--sur-prim); }
+.bouton.fort:hover:not(:disabled) { background: #fff; }
+.bouton.fort:active:not(:disabled) { background: #c9ced3; }
+/* l'action principale : pleine largeur, en bas du panneau */
+.bouton.geant { width: 100%; min-height: 45px; padding: 10px 18px; font-size: var(--t3); font-weight: 720; }
+.bouton.mini { padding: 5px 9px; font-size: var(--t5); gap: 6px; }
+.rond { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 3px; color: var(--texte2); flex: none; transition: background 0.12s, color 0.12s; }
+.rond:hover:not(:disabled) { background: var(--creux2); color: var(--texte); }
+.rond:disabled { opacity: 0.35; }
+/* une flèche de retour répond dans tout son coin, pas seulement sur son dessin */
+.retour::after { content: ''; position: absolute; inset: -7px -13px -8px -9px; }
+.lien { font-weight: 700; color: var(--accent); border-radius: 2px; text-decoration: underline; text-decoration-color: var(--nul); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.lien:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+
+.puce { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px; margin: 0 1px; border-radius: 3px; font-weight: 700; background: var(--creux2); white-space: nowrap; line-height: 1.5; }
+button.puce:hover { background: var(--prim); color: var(--sur-prim); }
+.fig { display: inline-block; width: 1.16em; height: 1.16em; vertical-align: -0.22em; margin: 0 0.05em 0 -0.04em; }
+.fig svg { display: block; width: 100%; height: 100%; }
+
+.champ { flex: 1; min-width: 0; border: 0; border-radius: 3px; background: var(--creux2); padding: 10px 12px; font-weight: 500; user-select: text; }
+.champ::placeholder { color: var(--texte2); }
+.champ:focus { outline: 3px solid var(--prim); outline-offset: 0; }
+.erreur { background: var(--mal-doux); border-radius: 3px; padding: 9px 12px; font-weight: 600; }
+
+/* ---------- la scène : échiquier à gauche, panneau à droite ---------- */
+.scene { --plat: round(down, min(calc(100vh - var(--titre-h) - 2 * var(--joueur-h) - 26px), calc(100vw - var(--rail-l) - var(--pan) - 68px)), 8px); height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--pan); }
+.jeu { align-self: center; justify-self: center; margin-top: var(--titre-h); width: calc(var(--plat) + 28px); display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: var(--joueur-h) var(--plat) var(--joueur-h); column-gap: 10px; row-gap: 5px; }
+/* une affiche prend toute la place à gauche du panneau */
+.jeu.plein { display: block; position: relative; align-self: stretch; justify-self: stretch; width: auto; margin: 0; }
+.jeu > .bande { grid-column: 2; }
+.jeu > .pl { grid-column: 2; grid-row: 2; position: relative; }
+.jeu > .jauge { grid-column: 1; grid-row: 2; }
+.bande { display: flex; align-items: center; gap: 9px; color: var(--sur-sol); min-width: 0; }
+.bande strong { font-size: var(--t4); }
+
+/* le panneau touche le haut, la droite et le bas de la fenêtre */
+.panneau { height: 100vh; padding-top: var(--titre-h); background: var(--panneau); color: var(--texte); border-left: 1px solid var(--trait); display: flex; flex-direction: column; overflow: hidden; }
+.corps { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 17px 18px; display: flex; flex-direction: column; gap: 16px; }
+.pied { flex: none; padding: 13px 18px 17px; border-top: 1px solid var(--trait); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+/* onglets : un mot, un trait sous celui qui est ouvert */
+.onglets { flex: none; display: flex; padding: 0 10px; border-bottom: 1px solid var(--trait); }
+.onglets button { position: relative; flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 7px; text-align: center; font-weight: 650; color: var(--texte2); transition: color 0.12s; }
+.onglets button:hover:not(.on) { color: var(--texte); }
+.onglets button.on { color: var(--texte); }
+.onglets button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--texte); }
+/* sous-onglets soulignés */
+.sous { flex: none; display: flex; border-bottom: 1px solid var(--trait); }
+.sous button { flex: 1; height: 37px; text-align: center; font-weight: 650; color: var(--texte2); position: relative; }
+.sous button:hover { color: var(--texte); }
+.sous button.on { color: var(--texte); }
+.sous button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
+
+/* ---------- le contenu du panneau : même langue que les affiches ---------- */
+/* gros chiffre argenté ; le petit qui l'accompagne est maigre */
+.gros { font-weight: 860; font-stretch: 125%; letter-spacing: -0.045em; line-height: 0.95; white-space: nowrap; background: linear-gradient(172deg, #fff 32%, #8b949c 96%); background-clip: text; color: transparent; padding-right: 0.06em; }
+.gros small { font-size: 0.82em; font-weight: 260; font-stretch: 105%; letter-spacing: -0.02em; margin-left: 0.04em; }
+/* une phrase en titre d'affiche, en haut du panneau */
+.phrase { display: grid; gap: 7px; }
+.phrase h2 { font-size: clamp(25px, 2.05vw, 32px); font-weight: 840; font-stretch: 122%; letter-spacing: -0.035em; line-height: 1.04; }
+.phrase .doux { max-width: 34em; }
+/* un nombre et ce qu'il compte */
+.compte { display: flex; align-items: center; gap: 15px; }
+.compte > .gros { flex: none; font-size: clamp(62px, 5.4vw, 86px); }
+.compte p { display: grid; gap: 2px; color: var(--texte2); line-height: 1.35; }
+.compte strong { font-size: var(--t2); font-weight: 760; font-stretch: 112%; line-height: 1.15; color: var(--texte); }
+/* une bande qui va d'un bord à l'autre du panneau */
+.bord { margin-left: -18px; margin-right: -18px; }
+.section { display: grid; gap: 11px; margin: 0 -18px; padding: 15px 18px 0; border-top: 1px solid var(--trait); }
+.section > h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-weight: 720; }
+/* des tuiles bord à bord, séparées d'un trait */
+.tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 0 -18px; background: var(--trait); border: solid var(--trait); border-width: 1px 0; }
+.section > .tuiles { border-bottom: 0; }
+.tuiles.t3 { grid-template-columns: repeat(3, 1fr); }
+.tuiles.t4 { grid-template-columns: repeat(4, 1fr); }
+/* des nombres côte à côte */
+.nombres { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: solid var(--trait); border-width: 1px 0; }
+.nombres > div { display: grid; gap: 4px; padding: 13px 18px; min-width: 0; }
+.nombres > div + div { border-left: 1px solid var(--trait); }
+.nombres .gros { font-size: 34px; }
+.nombres span { font-size: var(--t5); color: var(--texte2); line-height: 1.3; }
+
+/* choix exclusif, dans un creux */
+.segments { display: flex; gap: 2px; padding: 3px; border-radius: 4px; background: #08090a; box-shadow: inset 0 0 0 1px var(--trait); }
+.segments button { flex: 1; padding: 7px 10px 8px; border-radius: 3px; font-weight: 650; text-align: center; white-space: nowrap; color: var(--texte2); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.segments button:hover:not(.on) { color: var(--texte); background: var(--creux2); }
+.segments button.on { background: linear-gradient(#343a40, #24292d); box-shadow: inset 0 1px 0 #4a5259; color: var(--texte); }
+
+
+/* résultat d'une partie : +, −, = */
+.issue { flex: none; width: 18px; height: 18px; border-radius: 3px; display: grid; place-items: center; color: #fff; background: #7b8a8d; }
+.issue.gagne { background: #3FA15A; }
+.issue.perdu { background: #D8432E; }
+.case-p { flex: none; width: 32px; height: 32px; border-radius: 3px; background: var(--clair); padding: 2px; display: block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+.case-p.n { background: var(--fonce); }
+
+/* message quand il n'y a rien à montrer */
+.rien { margin: auto; display: grid; gap: 7px; justify-items: center; text-align: center; max-width: 24em; padding: 17px; }
+.rien .ic { color: var(--texte2); margin-bottom: 5px; }
+.rien p { color: var(--texte2); }
+.rien .bouton { margin-top: 10px; }
+
+/* ---------- échiquier ---------- */
+cg-board { border-radius: 3px; background-image: var(--damier); background-size: 25% 25% !important; overflow: hidden; }
+cg-board:has(piece.dragging) { overflow: visible; }
+.cadre .cg-wrap { width: 100%; height: 100%; }
+.cg-wrap piece { background-size: 97%; background-position: center; background-repeat: no-repeat; filter: drop-shadow(0 2px 1.5px rgb(10 20 24 / 0.32)); }
+.cg-wrap piece.dragging { background-size: 108%; filter: drop-shadow(0 12px 8px rgb(10 20 24 / 0.36)); }
+.cg-wrap piece.white.pawn { background-image: var(--wp); } .cg-wrap piece.black.pawn { background-image: var(--bp); }
+.cg-wrap piece.white.knight { background-image: var(--wn); } .cg-wrap piece.black.knight { background-image: var(--bn); }
+.cg-wrap piece.white.bishop { background-image: var(--wb); } .cg-wrap piece.black.bishop { background-image: var(--bb); }
+.cg-wrap piece.white.rook { background-image: var(--wr); } .cg-wrap piece.black.rook { background-image: var(--br); }
+.cg-wrap piece.white.queen { background-image: var(--wq); } .cg-wrap piece.black.queen { background-image: var(--bq); }
+.cg-wrap piece.white.king { background-image: var(--wk); } .cg-wrap piece.black.king { background-image: var(--bk); }
+cg-board square { transition: background-color 0.2s; }
+cg-board square.last-move { background: var(--dernier, rgb(247 208 62 / 0.64)); }
+cg-board square.current-premove { background: rgb(63 134 207 / 0.62); }
+cg-board square.selected { background: rgb(247 208 62 / 0.78); }
+/* où la pièce peut aller : un point qui s'éclaircit sur une case foncée et s'assombrit sur une claire */
+cg-board square.move-dest, cg-board square.premove-dest { mix-blend-mode: exclusion; }
+cg-board square.move-dest::after, cg-board square.premove-dest::after { content: ''; position: absolute; inset: 35%; background: #6b6b6b; border-radius: 50%; transition: inset 0.15s var(--doux); }
+cg-board square.oc.move-dest::after, cg-board square.oc.premove-dest::after { inset: 4%; background: none; border: 5px solid #6b6b6b; }
+cg-board square.move-dest:hover::after { inset: 29%; }
+cg-board square.oc.move-dest:hover::after { inset: 4%; border-color: #8f8f8f; }
+/* sur la case du dernier coup, déjà colorée */
+cg-board square.last-move.move-dest, cg-board square.last-move.premove-dest { mix-blend-mode: normal; }
+cg-board square.last-move.move-dest::after, cg-board square.last-move.premove-dest::after { background-color: rgb(12 14 16 / 0.45); }
+cg-board square.oc.last-move.move-dest::after, cg-board square.oc.last-move.premove-dest::after { background: none; border-color: rgb(12 14 16 / 0.45); }
+cg-board square.check { background: radial-gradient(circle, rgb(222 60 40 / 0.9) 20%, rgb(222 60 40 / 0.35) 62%, transparent 82%); }
+cg-board square.mal { background: rgb(216 67 46 / 0.6); }
+cg-board square.bien { background: rgb(63 161 90 / 0.68); }
+cg-board square.indice { background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.55) 55%, rgb(255 255 255 / 0.2)); box-shadow: inset 0 0 0 3px #fff, 0 0 22px 4px rgb(255 255 255 / 0.55); }
+/* les flèches sont dessinées par Plateau.svelte */
+.cadre .cg-wrap .cg-shapes { display: none; }
+.cadre .cg-wrap .cg-custom-svgs { z-index: 4; }
+.cadre .cg-wrap coords { font: 700 11px/1 'Mona Sans Variable'; opacity: 1; z-index: 3; }
+.cadre .cg-wrap coords coord { color: var(--fonce) !important; }
+.cadre .cg-wrap coords.ranks { left: 4px; top: 4px; width: auto; }
+.cadre .cg-wrap coords.ranks coord { transform: none; }
+.cadre .cg-wrap coords.files { left: 0; bottom: 4px; height: auto; text-transform: lowercase; text-align: right; }
+.cadre .cg-wrap coords.files coord { padding-right: 5px; }
+/* chaque repère prend la couleur opposée à sa case */
+.cadre .cg-wrap coords:not(.black) coord:nth-child(odd), .cadre .cg-wrap coords.black coord:nth-child(even) { color: var(--clair) !important; }
+
+@keyframes entre { from { opacity: 0; transform: translateY(7px); } }
+@keyframes respire { 50% { opacity: 0.5; } }
+@media (min-width: 1700px) { :root { --pan: 454px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

@@ -1,0 +1,17 @@
+{
+  "name": "travail",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "assemblyscript": "^0.28.21",
+    "chessops": "^0.15.2",
+    "esbuild": "^0.28.2"
+  }
+}

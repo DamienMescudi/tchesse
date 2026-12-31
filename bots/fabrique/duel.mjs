@@ -1,0 +1,8 @@
+// Fait jouer une liste de rencontres. Entrée : JSON {I,W,T,N,fond,rencontres:[{c:[reglage,reglage],n,garder}]} ; sortie : une ligne par partie, et les positions si on les garde.
+import {readFileSync,createWriteStream} from 'node:fs';import {Arene} from './arene.mjs';
+const [,,plan,sortie]=process.argv;const P=JSON.parse(readFileSync(plan,'utf8'));const A=new Arene(P.I,P.W,P.N??20,P.T);const out=createWriteStream(sortie+'.jsonl'),pos=P.garder?createWriteStream(sortie+'.pos.jsonl'):null;let s=P.graine??1;const J=[];const t=Date.now();const bilan={};let coups=0;
+const fin=P.minutes?t+P.minutes*60000:Infinity;
+for(const [k,r] of P.rencontres.entries())for(let i=0;i<r.n;i++){const inv=i%2===1;const g=s++;J.push([k,r,inv,g])}
+if(P.melange!==false){let z=7;const al=()=>((z=(z*1103515245+12345)&0x7fffffff)/0x7fffffff);for(let i=J.length-1;i>0;i--){const j=Math.floor(al()*(i+1));[J[i],J[j]]=[J[j],J[i]]}}
+let q=0;await Promise.all(Array.from({length:P.N??20},async()=>{while(q<J.length&&Date.now()<fin){const [k,r,inv,g]=J[q++];const x=await A.jouer({c:inv?[r.c[1],r.c[0]]:r.c,graine:g,garder:!!P.garder,fond:!!P.fond,max:P.max??240});const a=inv?1-x.res:x.res;const b=bilan[k]??={noms:r.c.map(y=>y.nom),n:0,pts:0};b.n++;b.pts+=a;coups+=x.coups.length;out.write(JSON.stringify({k,a:r.c[0].nom,b:r.c[1].nom,inv,g,s:a,pq:x.pq,coups:x.coups.join(' ')})+'\n');if(pos)for(const p of x.P)pos.write(JSON.stringify(p)+'\n')}}));
+out.end();pos?.end();A.fin();const n=Object.values(bilan).reduce((a,b)=>a+b.n,0);console.log(n,'parties,',(coups/n).toFixed(0),'coups en moyenne,',((Date.now()-t)/1000).toFixed(0),'s');for(const b of Object.values(bilan))if(b.noms[0]!==b.noms[1])console.log(`${b.noms[0]} contre ${b.noms[1]} : ${(100*b.pts/b.n).toFixed(0)} % sur ${b.n}`);
