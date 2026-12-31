@@ -158,7 +158,7 @@
     if (!sujet?.moi || calcul) return;
     try {
       const r = await etudier(sujet.g, sujet.moi, 1, 1, profil.profondeur);
-      if (r) return aller({ nom: 'rapport', rapport: r });
+      if (r) return son.pret(), aller({ nom: 'rapport', rapport: r });
     } catch (e) {
       erreur = lireErreur(e);
     }
@@ -179,7 +179,7 @@
     calcul = null;
     if (r && !arret) {
       poser(cinq[0]);
-      annoncer(t('Your games are ready', 'Tes parties sont prêtes', 'Tus partidas están listas'), t('Pick one to open its report.', 'Choisis-en une pour ouvrir son bilan.', 'Elige una para abrir su informe.'));
+      annoncer(t('Your games are ready', 'Tes parties sont prêtes', 'Tus partidas están listas'), t('Pick one to open its report.', 'Choisis-en une pour ouvrir son bilan.', 'Elige una para abrir su informe.'), 'check', 'pret');
     }
   }
   function stop() {
@@ -195,7 +195,7 @@
   const fen = $derived(jeu ? jeu.fens[ici + 1] : INITIAL_FEN);
   const moi = $derived<Color>(sujet?.moi ?? 'white');
   const lui = $derived<Color>(moi === 'white' ? 'black' : 'white');
-  const mat = $derived(materielDe(fen));
+  const mat = $derived(materielDe(fen, jeu?.fens[0]));
   const dernier = $derived.by<[string, string] | null>(() => {
     const u = ici >= 0 ? jeu?.moves[ici]?.uci : undefined;
     return u ? [u.slice(0, 2), u.slice(2, 4)] : null;
@@ -214,7 +214,7 @@
   function va(p: number) {
     if (calcul || !jeu) return;
     const n = Math.max(-1, Math.min(jeu.moves.length - 1, p));
-    if (n === ply + 1) son[jeu.moves[n].san.includes('x') ? 'prise' : 'coup']();
+    if (n === ply + 1) son.coup(jeu.moves[n].san);
     ply = n;
   }
   function touche(e: KeyboardEvent) {
@@ -377,7 +377,7 @@
           {#if !sujet.moi}<div class="qui"><h2>{t('Which player were you?', 'Tu jouais qui ?', '¿Quién eras tú?')}</h2><div>{#each ['white', 'black'] as const as c}<button class="bouton" onclick={() => camp(c)}><span class="case-p" class:n={c === 'black'}><Piece role="king" noir={c === 'black'} /></span>{nomDe(sujet.g, c)}</button>{/each}</div></div>{/if}
         {/if}
         <div class="sous" role="tablist"><button role="tab" aria-selected={sous === 'coups'} class:on={sous === 'coups'} onclick={() => (sous = 'coups')}>{t('Moves', 'Coups', 'Jugadas')}</button><button role="tab" aria-selected={sous === 'infos'} class:on={sous === 'infos'} onclick={() => (sous = 'infos')}>{t('Info', 'Infos', 'Datos')}</button>{#if onglet === 'recentes'}<button class="rond" onclick={actualiser} disabled={parties.charge || !!calcul} class:tourne={parties.charge} aria-label={t('Refresh my games', 'Actualiser mes parties', 'Actualizar mis partidas')} title={t('Refresh my games', 'Actualiser mes parties', 'Actualizar mis partidas')}><Icone nom="recharger" taille={15} /></button>{/if}</div>
-        {#if sous === 'coups'}<Coups coups={sujet.g.moves} verdicts={rapport?.plies.map((p) => p.verdict)} actuel={ici} onva={va} />
+        {#if sous === 'coups'}<Coups premier={+sujet.g.fens[0].split(' ')[5]} coups={sujet.g.moves} verdicts={rapport?.plies.map((p) => p.verdict)} actuel={ici} onva={va} />
         {:else}<div class="infos">
           {#if rapport}<div class="nombres">{#each [moi, lui] as x}<div><b class="gros">{rapport[x].precision == null ? '–' : Math.round(rapport[x].precision!)}<small>%</small></b><span>{x === rapport.me ? t('your accuracy', 'ta précision', 'tu precisión') : t(`${nomDe(rapport.game, x)}’s`, `celle de ${nomDe(rapport.game, x)}`, `la de ${nomDe(rapport.game, x)}`)}</span></div>{/each}</div>{/if}
           <dl>{#each infos as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl></div>{/if}

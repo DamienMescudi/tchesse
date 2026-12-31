@@ -5,8 +5,10 @@
   import type { Verdict } from '../lib/report';
   import San from './San.svelte';
   import Signe from './Signe.svelte';
-  let { coups, verdicts, actuel, onva, page = false, suit = true }: { coups: GameMove[]; verdicts?: (Verdict | undefined)[]; actuel: number; onva: (ply: number) => void; /** posée dans une page qui défile, au lieu de défiler elle-même */ page?: boolean; suit?: boolean } = $props();
-  const tours = $derived(Array.from({ length: Math.ceil(coups.length / 2) }, (_, i) => i * 2));
+  let { coups, verdicts, actuel, onva, page = false, suit = true, premier = 1 }: { coups: GameMove[]; verdicts?: (Verdict | undefined)[]; actuel: number; onva: (ply: number) => void; /** posée dans une page qui défile, au lieu de défiler elle-même */ page?: boolean; suit?: boolean; /** le numéro du premier coup */ premier?: number } = $props();
+  /** une partie qui part d'une position posée peut commencer par les Noirs, à n'importe quel numéro */
+  const vide = $derived(coups[0]?.color === 'black' ? 1 : 0);
+  const tours = $derived(Array.from({ length: Math.ceil((coups.length + vide) / 2) }, (_, i) => i * 2 - vide));
   const max = $derived(Math.max(1, ...coups.map((c) => c.spent ?? 0)));
   const chrono = $derived(coups.some((c) => c.spent !== undefined));
   const duree = (s: number) => (s < 60 ? `${decimales(s, 1)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.floor(s / 3600)} h`);
@@ -32,11 +34,11 @@
 <div class="feuille" class:page bind:this={boite}>
   {#each tours as t}
     <div class="tour">
-      <span class="num">{t / 2 + 1}.</span>
+      <span class="num">{(t + vide) / 2 + premier}.</span>
       {#each [t, t + 1] as p}
         {#if coups[p]}<button class:on={p === actuel} onclick={() => onva(p)}>{#if verdicts?.[p]}<Signe v={verdicts[p]!} taille={15} />{/if}<San san={coups[p].san} /></button>{:else}<span></span>{/if}
       {/each}
-      {#if chrono}<span class="tps">{#each [t, t + 1] as p}{#if coups[p]?.spent !== undefined}<span class:n={p % 2}><i style="width:{Math.max(2, (coups[p].spent! / max) * 46)}px"></i><em>{duree(coups[p].spent!)}</em></span>{/if}{/each}</span>{/if}
+      {#if chrono}<span class="tps">{#each [t, t + 1] as p}{#if coups[p]?.spent !== undefined}<span class:n={coups[p].color === 'black'}><i style="width:{Math.max(2, (coups[p].spent! / max) * 46)}px"></i><em>{duree(coups[p].spent!)}</em></span>{/if}{/each}</span>{/if}
     </div>
   {/each}
 </div>

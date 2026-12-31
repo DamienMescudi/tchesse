@@ -4,7 +4,8 @@
   import { readClipboard } from '../lib/backend';
   import { readGame, looksLikePgn, type ParsedGame } from '../lib/pgn';
   import { biblio, nouveauJour, profil } from '../lib/etat.svelte';
-  import { pourcent, t } from '../lib/langue.svelte';
+  import { mega, pourcent, t } from '../lib/langue.svelte';
+  import { installer, maj, relancer, versionDe } from '../lib/maj.svelte';
   import { MOT, CADENCE, ficheDe, parties, quand, rafraichir, type Partie } from '../lib/parties.svelte';
   import { aller } from '../lib/nav.svelte';
   import { lireRapport } from '../lib/rapports';
@@ -12,6 +13,7 @@
   import Mini from './Mini.svelte';
   import Oeuvre from './Oeuvre.svelte';
   import Pseudo from './Pseudo.svelte';
+  import Telechargement from './Telechargement.svelte';
 
   let copie = $state.raw<{ g: ParsedGame; pgn: string } | null>(null);
   async function presse() {
@@ -57,6 +59,9 @@
   <div class="fond"><Oeuvre piece="cavalier" effet="eclats" miroir coupe={0.49} {x} /></div>
   <div class="haut">
     {#if elos.length}<dl>{#each elos as e (e.c)}<div><dt>{CADENCE[e.c]}</dt><dd>{e.v}</dd></div>{/each}</dl>{/if}
+    {#if maj.occupe}<div class="copie"><Telechargement nom={t('Downloading the update', 'Téléchargement de la mise à jour', 'Descargando la actualización')} part={maj.part} controle={maj.etape === 'controle'} /></div>
+    {:else if maj.neuve && maj.etape === 'prete'}<div class="copie" role="status"><Icone nom="check" taille={18} /><span><strong>{t('Update ready', 'Mise à jour prête', 'Actualización lista')}</strong>{versionDe(maj.neuve.nom)}</span><button class="bouton mini fort" onclick={relancer}>{t('Restart', 'Redémarrer', 'Reiniciar')}</button></div>
+    {:else if maj.neuve && !maj.tard}<div class="copie"><Icone nom={maj.erreur ? 'attention' : 'recharger'} taille={18} /><span class:long={maj.erreur}><strong>{maj.erreur ? t('Update not installed', 'Mise à jour pas installée', 'Actualización no instalada') : t('Update available', 'Mise à jour disponible', 'Actualización disponible')}</strong>{maj.erreur || `${versionDe(maj.neuve.nom)}, ${mega(maj.neuve.octets)}`}</span><button class="bouton mini fort" onclick={installer}>{maj.erreur ? t('Try again', 'Réessayer', 'Reintentar') : t('Install', 'Installer', 'Instalar')}</button><button class="rond tard" onclick={() => (maj.tard = true)} aria-label={t('Later', 'Plus tard', 'Más tarde')} title={t('Later', 'Plus tard', 'Más tarde')}><Icone nom="fermer" taille={13} /></button></div>{/if}
     {#if copie}<div class="copie"><Icone nom="coller" taille={18} /><span><strong>{t('Game copied', 'Partie copiée', 'Partida copiada')}</strong>{copie.g.white} {t('vs', 'contre', 'contra')} {copie.g.black}</span><button class="bouton mini" onclick={() => aller({ nom: 'analyse', pgn: copie!.pgn })}>{t('Open', 'Ouvrir', 'Abrir')}</button></div>{/if}
   </div>
   <div class="dernier" class:petit={!der} bind:clientWidth={bloc}>
@@ -103,6 +108,9 @@
   dd { margin: 0; font-size: clamp(20px, 1.5vw, 28px); font-weight: 760; font-stretch: 112%; letter-spacing: -0.01em; line-height: 1; font-variant-numeric: tabular-nums; }
   .copie { pointer-events: auto; display: flex; align-items: center; gap: 11px; max-width: 353px; padding: 10px 12px 10px 15px; background: var(--panneau); border-radius: 3px; }
   .copie span { flex: 1; min-width: 0; font-size: var(--t5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copie > :global(.charge) { flex: 1; min-width: 290px; padding: 4px 3px 6px 0; }
+  .copie .long { white-space: normal; line-height: 1.35; }
+  .copie .tard { width: 26px; height: 26px; margin: 0 -5px 0 -5px; }
   .copie strong { display: block; font-size: var(--t4); }
   .copie .bouton { height: auto; min-width: 0; margin: 0; font-size: var(--t5); }
 </style>

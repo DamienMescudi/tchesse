@@ -16,6 +16,8 @@ export const nombre = (n: number) => n.toLocaleString(pays());
 /** 3.5 en anglais, 3,5 ailleurs. */
 export const decimales = (n: number, k: number) => t(n.toFixed(k), n.toFixed(k).replace('.', ','), n.toFixed(k).replace('.', ','));
 export const pourcent = (n: number | string) => t(`${n}%`, `${n} %`, `${n} %`);
+/** la taille d'un fichier : 13 MB, 13 Mo */
+export const mega = (octets: number) => `${Math.round(octets / 1e6)} ${t('MB', 'Mo', 'MB')}`;
 /** 1st, 2nd… ; 1er, 2e… ; 1.º, 2.º… */
 export function rang(n: number): string {
   const fin = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';

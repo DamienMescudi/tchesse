@@ -4,7 +4,7 @@
   import { VERDICTS, type PlyReport } from '../lib/report';
   import San from './San.svelte';
   import Signe from './Signe.svelte';
-  let { plies, depart, actuel, moi, onva }: { plies: PlyReport[]; depart: number; actuel: number; moi: 'white' | 'black'; onva: (ply: number) => void } = $props();
+  let { plies, numero, depart, actuel, moi, onva }: { plies: PlyReport[]; /** « 12. » ou « 12… » */ numero: (ply: number) => string; depart: number; actuel: number; moi: 'white' | 'black'; onva: (ply: number) => void } = $props();
   let boite: HTMLElement;
   let survol = $state<number | null>(null);
   const n = $derived(plies.length);
@@ -43,7 +43,7 @@
   {/each}
   {#if survol !== null && survol >= 0}
     {@const p = plies[survol]}
-    <span class="bulle" style="left:clamp(0px, calc({x(survol)}% - 92px), calc(100% - 184px))">{#if notables.includes(p)}<Signe v={p.verdict} taille={16} />{/if}<b>{Math.floor(survol / 2) + 1}{survol % 2 ? '…' : '.'} <San san={p.san} /></b><span>{pourcent(Math.round(moi === 'white' ? p.win : 100 - p.win))} {t('for you', 'pour toi', 'para ti')}</span></span>
+    <span class="bulle" style="left:clamp(0px, calc({x(survol)}% - 92px), calc(100% - 184px))">{#if notables.includes(p)}<Signe v={p.verdict} taille={16} />{/if}<b>{numero(survol)} <San san={p.san} /></b><span>{pourcent(Math.round(moi === 'white' ? p.win : 100 - p.win))} {t('for you', 'pour toi', 'para ti')}</span></span>
   {/if}
 </div>
 

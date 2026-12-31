@@ -53,7 +53,7 @@
 <svelte:window onkeydown={touche} />
 <div class="scene">
   <section class="jeu" class:plein={!f}>
-    {#if f}<div class="bande"><strong>{f.p.perso ? t('From your game', 'Tirée de ta partie', 'De tu partida') : t('Missed puzzle', 'Puzzle raté', 'Problema fallado')}</strong><span class="et">{f.p.perso ? titrePerso(f.p.perso) : niveau(f.p.rating)}</span></div>{/if}
+    {#if f}<div class="bande"><strong>{f.p.perso ? t('From your game', 'Tirée de ta partie', 'De tu partida') : t('Missed puzzle', 'Puzzle raté', 'Problema fallado')}</strong><span class="et">{f.p.perso ? titrePerso(f.p) : niveau(f.p.rating)}</span></div>{/if}
     <div class="pl" class:vide={!f}>{#if f}{#key f.p.id + k}<Resoudre puzzle={f.p} onfin={fin} onpret={(c) => (camp = c)} />{/key}{/if}</div>
     {#if !f}<Affiche piece="cavalier" effet="fil" mot={file.length ? t('Finished', 'Terminé', 'Terminado') : t('Revenge', 'Revanche', 'Revancha')} />{/if}
     {#if f}<Trait {camp} texte={fini ? t('Final position', 'Position finale', 'Posición final') : undefined} />{/if}

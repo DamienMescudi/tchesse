@@ -1,16 +1,17 @@
 <script lang="ts">
   import { toutEffacer } from '../lib/backend';
   import { lireErreur } from '../lib/erreurs';
-  import { profil, sauver } from '../lib/etat.svelte';
+  import { groupeSon, profil, sauver, toutSon, volumeSon } from '../lib/etat.svelte';
   import { langue, LANGUES, t } from '../lib/langue.svelte';
   import { damier, JEUX, PLATEAUX } from '../lib/palettes';
   import { parties, rafraichir } from '../lib/parties.svelte';
   import { changerLangue } from '../lib/rapports';
-  import { regleSon, son } from '../lib/son';
+  import { EXEMPLES, exemple, GROUPES, type Groupe } from '../lib/son';
   import Plateau from './Plateau.svelte';
   import Piece from './Piece.svelte';
   import Icone from './Icone.svelte';
   import Pseudo from './Pseudo.svelte';
+  import MiseAJour from './MiseAJour.svelte';
   import Stockfish from './Stockfish.svelte';
 
   type Onglet = 'apparence' | 'general';
@@ -23,17 +24,25 @@
     await rafraichir(true);
     etat = parties.erreur ? 'non' : 'ok';
   }
-  const pose = () => (sauver(), son.coup());
   function perso(k: 'clair' | 'fonce', v: string) {
     profil.perso[k] = v;
     profil.plateau = 'perso';
     sauver();
   }
-  function volume(v: number) {
-    profil.volume = v;
-    profil.son = v > 0;
-    regleSon(profil.son, v);
-    sauver();
+  const SONS: Record<Groupe, () => [nom: string, dit: string]> = {
+    coups: () => [t('Moves', 'Coups', 'Jugadas'), t('Moves, captures, castling, premoves, promotions.', 'Coups, prises, roques, pré-moves, promotions.', 'Jugadas, capturas, enroques, premoves, promociones.')],
+    echec: () => [t('Check', 'Échec', 'Jaque'), t('A low note when a king is in check.', 'Une note grave quand un roi est en échec.', 'Una nota grave cuando un rey está en jaque.')],
+    resultats: () => [t('Results', 'Résultats', 'Resultados'), t('Win, loss, draw, puzzle solved or missed.', 'Victoire, défaite, nulle, puzzle réussi ou raté.', 'Victoria, derrota, tablas, problema resuelto o fallado.')],
+    alertes: () => [t('Alerts', 'Alertes', 'Avisos'), t('Last ten seconds, new rank, analysis ready.', 'Dix dernières secondes, nouveau rang, analyse prête.', 'Últimos diez segundos, nuevo rango, análisis listo.')],
+  };
+  // remettre un son le fait entendre
+  function tout() {
+    toutSon(!profil.son);
+    if (profil.son) exemple();
+  }
+  function groupe(g: Groupe) {
+    groupeSon(g, !profil.sons[g]);
+    if (profil.sons[g]) EXEMPLES[g]();
   }
   // tout effacer se confirme : le premier clic ne fait que demander
   let zero = $state<'' | 'demande' | 'efface'>('');
@@ -63,10 +72,10 @@
     <div class="corps">
       {#if onglet === 'apparence'}
         <div class="bloc"><h2>{t('Board', 'Échiquier', 'Tablero')}</h2>
-          <div class="plats">{#each PLATEAUX as p}<button class:on={profil.plateau === p.id} aria-pressed={profil.plateau === p.id} onclick={() => ((profil.plateau = p.id), pose())}><span class="ech" style="background-image:{damier(p.clair, p.fonce)}"></span>{p.nom}</button>{/each}</div>
-          <div class="perso" class:on={profil.plateau === 'perso'}><button class="bouton mini" onclick={() => ((profil.plateau = 'perso'), pose())}>{t('My colors', 'Mes couleurs', 'Mis colores')}</button><label><input type="color" value={profil.perso.clair} oninput={(e) => perso('clair', e.currentTarget.value)} />{t('Light', 'Claires', 'Claras')}</label><label><input type="color" value={profil.perso.fonce} oninput={(e) => perso('fonce', e.currentTarget.value)} />{t('Dark', 'Foncées', 'Oscuras')}</label></div></div>
+          <div class="plats">{#each PLATEAUX as p}<button class:on={profil.plateau === p.id} aria-pressed={profil.plateau === p.id} onclick={() => ((profil.plateau = p.id), sauver())}><span class="ech" style="background-image:{damier(p.clair, p.fonce)}"></span>{p.nom}</button>{/each}</div>
+          <div class="perso" class:on={profil.plateau === 'perso'}><button class="bouton mini" onclick={() => ((profil.plateau = 'perso'), sauver())}>{t('My colors', 'Mes couleurs', 'Mis colores')}</button><label><input type="color" value={profil.perso.clair} oninput={(e) => perso('clair', e.currentTarget.value)} />{t('Light', 'Claires', 'Claras')}</label><label><input type="color" value={profil.perso.fonce} oninput={(e) => perso('fonce', e.currentTarget.value)} />{t('Dark', 'Foncées', 'Oscuras')}</label></div></div>
         <div class="bloc"><h2>{t('Pieces', 'Pièces', 'Piezas')}</h2>
-          <div class="plats">{#each JEUX as j}<button class:on={profil.pieces === j.id} aria-pressed={profil.pieces === j.id} onclick={() => ((profil.pieces = j.id), pose())}><span class="ech duo"><b><Piece role="knight" jeu={j.id} /></b><b class="s"><Piece role="queen" noir jeu={j.id} /></b></span>{j.nom}</button>{/each}</div></div>
+          <div class="plats">{#each JEUX as j}<button class:on={profil.pieces === j.id} aria-pressed={profil.pieces === j.id} onclick={() => ((profil.pieces = j.id), sauver())}><span class="ech duo"><b><Piece role="knight" jeu={j.id} /></b><b class="s"><Piece role="queen" noir jeu={j.id} /></b></span>{j.nom}</button>{/each}</div></div>
       {:else}
         <div class="bloc"><h2>{t('Language', 'Langue', 'Idioma')}</h2>
           <div class="segments" role="radiogroup" aria-label={t('Language', 'Langue', 'Idioma')}>{#each LANGUES as [code, nom]}<button role="radio" lang={code} aria-checked={langue() === code} class:on={langue() === code} onclick={() => changerLangue(code)}>{nom}</button>{/each}</div></div>
@@ -76,8 +85,12 @@
         <div class="bloc"><h2>{t('Analysis depth', 'Profondeur de l’analyse', 'Profundidad del análisis')}</h2>
           <div class="prof" role="radiogroup" aria-label={t('Analysis depth', 'Profondeur d’analyse', 'Profundidad del análisis')}>{#each PROF as [d, nom, dit]}<button role="radio" aria-checked={profil.profondeur === d} class:on={profil.profondeur === d} onclick={() => ((profil.profondeur = d), sauver())}><i></i><span><strong>{nom}</strong><span class="petit doux">{dit}</span></span></button>{/each}</div></div>
         <div class="bloc"><h2>{t('Sounds', 'Sons', 'Sonidos')}</h2>
-          <div class="vol"><Icone nom={profil.son && profil.volume > 0 ? 'son' : 'muet'} taille={20} /><input type="range" min="0" max="1" step="0.05" value={profil.son ? profil.volume : 0} style="--v:{(profil.son ? profil.volume : 0) * 100}%" oninput={(e) => volume(+e.currentTarget.value)} onchange={() => son.coup()} aria-label={t('Volume', 'Volume', 'Volumen')} /></div>
-          <div class="ecoute"><button class="bouton" onclick={() => son.coup()}>{t('Move', 'Coup joué', 'Jugada')}</button><button class="bouton" onclick={() => son.prise()}>{t('Capture', 'Prise', 'Captura')}</button><button class="bouton" onclick={() => son.juste(2)}>{t('Success', 'Réussite', 'Acierto')}</button><button class="bouton" onclick={() => son.faux()}>{t('Mistake', 'Erreur', 'Error')}</button></div></div>
+          <div class="vol"><Icone nom={profil.son && profil.volume > 0 ? 'son' : 'muet'} taille={20} /><input type="range" min="0" max="1" step="0.05" value={profil.son ? profil.volume : 0} style="--v:{(profil.son ? profil.volume : 0) * 100}%" oninput={(e) => volumeSon(+e.currentTarget.value)} onchange={exemple} aria-label={t('Volume', 'Volume', 'Volumen')} /></div>
+          <div class="sons">
+            <button class="bascule" role="switch" aria-checked={profil.son} onclick={tout}><strong>{t('All sounds', 'Tous les sons', 'Todos los sonidos')}</strong><i></i></button>
+            {#each GROUPES as g}{@const [nom, dit] = SONS[g]()}<button class="bascule" role="switch" aria-checked={profil.sons[g]} disabled={!profil.son} onclick={() => groupe(g)}><span><strong>{nom}</strong><span class="petit doux">{dit}</span></span><i></i></button>{/each}
+          </div></div>
+        <div class="bloc"><h2>{t('Updates', 'Mises à jour', 'Actualizaciones')}</h2><MiseAJour /></div>
         <div class="bloc"><h2>Stockfish</h2><Stockfish /></div>
         <div class="bloc"><h2>{t('Reset', 'Remise à zéro', 'Empezar de cero')}</h2>
           {#if zero}
@@ -115,8 +128,10 @@
   .vol { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 13px; }
   input[type='range'] { appearance: none; height: 8px; border-radius: 3px; background: linear-gradient(var(--prim), var(--prim)) 0 0 / var(--v) 100% no-repeat, var(--creux2); cursor: pointer; }
   input[type='range']::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(0 0 0 / 0.1); }
-  .ecoute { display: grid; grid-template-columns: repeat(4, auto); gap: 7px; }
-  .ecoute .bouton { padding-inline: 7px; font-size: var(--t5); }
+  .sons { display: grid; border-top: 1px solid var(--trait); }
+  .sons .bascule { justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--trait); border-radius: 0; font-weight: 500; }
+  .sons .bascule > span { display: grid; }
+  .sons .bascule:disabled { opacity: 0.4; }
   .seul { justify-self: start; min-width: 130px; }
   .sur { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .danger { background: var(--rouge); color: #fff; }

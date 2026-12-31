@@ -11,7 +11,8 @@ import temps from './temps.bin?url';
 export interface Bot {
   /** son repère, en français dans toutes les langues ; à l'écran : `nomBot` */
   nom: string;
-  elo: number;
+  /** sans, il n'est pas à notre échelle : c'est Stockfish */
+  elo?: number;
   /** son caractère, en une phrase */
   readonly mot: string;
 }
@@ -29,7 +30,10 @@ const MOTS: Record<string, () => string> = {
 };
 const regler = REGLAGES as unknown as (Reglage & { b: number })[];
 export const BOTS: Bot[] = regler.map((r) => ({ nom: r.nom, elo: r.b, get mot() { return MOTS[r.nom](); } }));
-export const botDe = (nom: string) => BOTS.find((b) => b.nom === nom) ?? BOTS[0];
+/** Le onzième adversaire ne fait pas semblant : c'est le moteur lui-même, sans aucun bridage. */
+export const STOCKFISH: Bot = { nom: 'Stockfish', get mot() { return t('Full strength. Even world champions lose to it.', 'À pleine puissance. Même les champions du monde perdent contre lui.', 'A plena potencia. Hasta los campeones del mundo pierden contra él.'); } };
+export const ADVERSAIRES = [...BOTS, STOCKFISH];
+export const botDe = (nom: string) => ADVERSAIRES.find((b) => b.nom === nom) ?? BOTS[0];
 
 let poids: Promise<[Poids, Poids, Poids]> | undefined;
 const charger = () => (poids ??= Promise.all([instinct, reflexion, temps].map(async (u) => lirePoids(await (await fetch(u)).arrayBuffer()))).then((p) => p as [Poids, Poids, Poids], (e) => ((poids = undefined), Promise.reject(e))));
@@ -63,8 +67,9 @@ export interface Reponse {
 export async function repondre(nom: string, fen: string, coups: string[], suivi: Suivi[], pendule?: number): Promise<Reponse> {
   const r = regler.find((x) => x.nom === nom)!;
   const [I, W, T] = await charger();
-  const [ply, d, dd] = [coups.length, coups.at(-1), coups.at(-2)];
   const pos = posOf(fen);
+  // le numéro du coup vient de la position : une partie peut commencer ailleurs qu'au début
+  const [ply, d, dd] = [(pos.fullmoves - 1) * 2 + +(pos.turn === 'black'), coups.at(-1), coups.at(-2)];
   // une case « en passant » dès qu'un pion avance de deux cases, même si personne ne peut le prendre : c'est ainsi qu'il a appris
   const der = d ? moveOf(d) : null;
   if (der && pos.board.getRole(der.to) === 'pawn' && Math.abs(der.from - der.to) === 16) pos.epSquare = (der.from + der.to) >> 1;

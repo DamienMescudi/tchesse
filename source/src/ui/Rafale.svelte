@@ -66,7 +66,7 @@
   function boucle() {
     reste = Math.max(0, fin - performance.now());
     const s = Math.ceil(reste / 1000);
-    if (s < tic && s > 0) (tic = s), son.tic();
+    if (s < tic && s > 0) (tic = s), son.seconde();
     if (reste <= 0) return terminer();
     raf = requestAnimationFrame(boucle);
   }
@@ -77,7 +77,8 @@
     record = score > profil.rafale.record;
     profil.rafale = { record: Math.max(score, profil.rafale.record), combo: Math.max(mieux, profil.rafale.combo), parties: profil.rafale.parties + 1 };
     avancer('rafale', score, true);
-    if (score) son.victoire();
+    if (record) son.victoire();
+    else son.nulle();
     sauver();
   }
   function temps(s: number) {

@@ -56,14 +56,14 @@
       i = 1;
       etat = 'intro';
       dans(rapide ? 260 : 520, () => {
-        pousser(p.moves[0]);
+        pousser(p.moves[0], true);
         etat = 'joue';
         onpret?.(camp);
       });
     });
   });
 
-  function pousser(uci: string) {
+  function pousser(uci: string, lui = false) {
     const pos = posOf(fen);
     const m = moveOf(uci);
     const san = makeSan(pos, m);
@@ -71,7 +71,7 @@
     pos.play(m);
     fen = makeFen(pos.toSetup());
     dernier = [std.slice(0, 2), std.slice(2, 4)];
-    son[san.includes('x') ? 'prise' : 'coup']();
+    son.coup(san, lui);
     return pos;
   }
   function flash(e: 'ok' | 'non') {
@@ -100,14 +100,14 @@
     // la suite prévue ne vaut que pour le coup prévu : une autre bonne réponse termine le puzzle
     if (bon) return reussi(uci, autre || essai.isCheckmate());
     if (insister) {
-      son.faux();
+      son.erreur();
       flash('non');
       rev++;
       onrate?.(makeSan(pos, moveOf(uci)));
       return;
     }
     etat = 'perdu';
-    son.faux();
+    son.erreur();
     flash('non');
     rev++;
     onfin(false);
@@ -118,13 +118,13 @@
     i++;
     if (fini || i >= puzzle.moves.length) {
       etat = 'gagne';
-      son.juste(combo);
+      son.reussi(combo);
       flash('ok');
       onfin(true);
     } else {
       etat = 'attend';
       dans(rapide ? 160 : 320, () => {
-        pousser(puzzle.moves[i]);
+        pousser(puzzle.moves[i], true);
         i++;
         etat = 'joue';
       });
@@ -134,7 +134,7 @@
     if (k >= puzzle.moves.length) return;
     pousser(puzzle.moves[k]);
     cases = { [puzzle.moves[k].slice(2, 4)]: 'bien' };
-    if (k + 1 < puzzle.moves.length) dans(850, () => (pousser(puzzle.moves[k + 1]), dans(850, () => solution(k + 2))));
+    if (k + 1 < puzzle.moves.length) dans(850, () => (pousser(puzzle.moves[k + 1], true), dans(850, () => solution(k + 2))));
   }
 
   /** Joker « Indice » : montre la pièce à jouer. */

@@ -3,8 +3,8 @@ export interface Fleche {
   de: string;
   /** même case que `de` : la case est entourée */
   vers: string;
-  /** vert : le coup à jouer ; rouge : le coup qui fait mal ; ambre : ce que le joueur dessine */
-  ton: 'bien' | 'mal' | 'toi';
+  /** vert : le coup à jouer ; rouge : le coup qui fait mal ; ambre : ce que le joueur dessine ; au labo, il a aussi les autres et le bleu */
+  ton: 'bien' | 'mal' | 'bleu' | 'toi';
 }
 type P = [number, number];
 /** où commence le corps, où il s'arrête, et la taille de la pointe */

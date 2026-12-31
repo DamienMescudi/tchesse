@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { getCurrentWindow } from '@tauri-apps/api/window';
-  import { charger, chargerBiblio, annonces, scene, profil, sauver, ecrire } from './lib/etat.svelte';
+  import { charger, chargerBiblio, annonces, scene, profil, toutSon, ecrire } from './lib/etat.svelte';
   import { health } from './lib/backend';
   import { varsDe } from './lib/palettes';
-  import { regleSon, son } from './lib/son';
+  import { exemple, son } from './lib/son';
   import { nav, aller, type Vue } from './lib/nav.svelte';
   import { etatDe, FAMILLES, verifier } from './lib/paliers.svelte';
   import { ART } from './lib/oeuvre';
@@ -13,10 +13,13 @@
   import { relireFiches } from './lib/rapports';
   import { t } from './lib/langue.svelte';
   import { portraitsDe } from './lib/bots/metal';
+  import { ranger } from './lib/labo.svelte';
   import { identifier } from './lib/stockfish.svelte';
+  import { auLancement } from './lib/maj.svelte';
   import Icone from './ui/Icone.svelte';
   import Accueil from './ui/Accueil.svelte';
   import Jouer from './ui/Jouer.svelte';
+  import Labo from './ui/Labo.svelte';
   import Reglages from './ui/Reglages.svelte';
   import Analyse from './ui/Analyse.svelte';
   import Rapport from './ui/Rapport.svelte';
@@ -47,6 +50,7 @@
       panne = e ?? '';
     }
     pret = true;
+    void auLancement();
     // les métaux se préparent en coulisse, pour que « Jouer » s'ouvre d'un coup
     setTimeout(portraitsDe, 1200);
   });
@@ -57,23 +61,30 @@
     untrack(() => verifier(rangs));
   });
   const vars = $derived(varsDe(profil));
-  type But = 'accueil' | 'jouer' | 'analyse' | 'puzzles' | 'succes' | 'reglages';
+  type But = 'accueil' | 'jouer' | 'analyse' | 'puzzles' | 'labo' | 'succes' | 'reglages';
   const MENU: { nom: But; dit: string; dans: Vue['nom'][] }[] = $derived([
     { nom: 'accueil', dit: t('Home', 'Accueil', 'Inicio'), dans: ['accueil'] },
     { nom: 'jouer', dit: t('Play', 'Jouer', 'Jugar'), dans: ['jouer'] },
     { nom: 'analyse', dit: t('Analysis', 'Analyse', 'Análisis'), dans: ['analyse', 'rapport'] },
     { nom: 'puzzles', dit: t('Puzzles', 'Puzzles', 'Problemas'), dans: ['puzzles', 'mesure', 'rafale', 'libre', 'revanche', 'creer'] },
+    { nom: 'labo', dit: t('Lab', 'Labo', 'Laboratorio'), dans: ['labo'] },
     { nom: 'succes', dit: t('Ranks', 'Rangs', 'Rangos'), dans: ['succes'] },
   ]);
   const bruit = $derived(profil.son ? t('Mute', 'Couper le son', 'Silenciar') : t('Unmute', 'Remettre le son', 'Activar el sonido'));
   function muet() {
-    profil.son = !profil.son;
-    regleSon(profil.son, profil.volume);
-    if (profil.son) son.coup();
-    sauver();
+    toutSon(!profil.son);
+    if (profil.son) exemple();
   }
+  // une annonce sonne quand elle s'affiche, une seule fois
+  let sonnee = 0;
+  $effect(() => {
+    const a = scene.prise ? undefined : annonces[0];
+    if (!a?.bruit || a.id === sonnee) return;
+    sonnee = a.id;
+    son[a.bruit]();
+  });
   async function fermer() {
-    await ecrire();
+    await Promise.all([ecrire(), ranger()]);
     await fen.close();
   }
 </script>
@@ -101,6 +112,7 @@
         <main>
           {#if nav.vue.nom === 'accueil'}<Accueil />
           {:else if nav.vue.nom === 'jouer'}<Jouer />
+          {:else if nav.vue.nom === 'labo'}<Labo />
           {:else if nav.vue.nom === 'reglages'}<Reglages />
           {:else if nav.vue.nom === 'analyse'}<Analyse />
           {:else if nav.vue.nom === 'rapport'}<Rapport rapport={nav.vue.rapport} depart={nav.vue.ply} />
@@ -125,10 +137,10 @@
 <style>
   .monde { height: 100%; display: grid; grid-template-columns: var(--rail-l) minmax(0, 1fr); position: relative; isolation: isolate; background: radial-gradient(90% 80% at 34% 38%, var(--sol-haut), var(--sol) 75%); color: var(--sur-sol); }
   .monde::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grain); }
-  .rail { display: flex; flex-direction: column; gap: 12px; padding: 14px 8px 14px; background: var(--rail); box-shadow: inset -1px 0 0 #1b1e21; }
+  .rail { display: flex; flex-direction: column; gap: clamp(6px, 1.35vh, 12px); padding: 14px 8px 14px; background: var(--rail); box-shadow: inset -1px 0 0 #1b1e21; }
   .logo { height: 39px; margin: 8px auto 18px; }
   .logo img { height: 100%; display: block; pointer-events: none; }
-  .rail button { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; height: 74px; border-radius: 3px; font-size: var(--t5); font-weight: 650; color: var(--sur-sol2); transition: color 0.15s; }
+  .rail button { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; height: clamp(64px, 8.6vh, 74px); border-radius: 3px; font-size: var(--t5); font-weight: 650; color: var(--sur-sol2); transition: color 0.15s; }
   .rail button:hover, .rail button.on { color: #fff; }
   /* les icônes sont sculptées comme les pièces ; celle de l'onglet ouvert s'irise et éclaire autour d'elle */
   .rail button img { width: 36px; height: 36px; filter: brightness(0.6); transition: filter 0.15s; pointer-events: none; }

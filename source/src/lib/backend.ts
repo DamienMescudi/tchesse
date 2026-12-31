@@ -108,11 +108,19 @@ export const noterCoups = (fen: string, depth: number, coups: string[] = []) => 
 export const stockfishNom = () => invoke<string | null>('stockfish_nom');
 export const stockfishDerniere = () => invoke<{ nom: string; octets: number }>('stockfish_derniere');
 /** Télécharge et installe la dernière version officielle ; `onAvance` reçoit la part déjà reçue, de 0 à 1. */
-export function stockfishInstaller(onAvance: (part: number) => void) {
+export const stockfishInstaller = (onAvance: (part: number) => void) => telecharger<string>('stockfish_installer', onAvance);
+function telecharger<T>(commande: string, onAvance: (part: number) => void) {
   const avance = new Channel<number>();
   avance.onmessage = onAvance;
-  return invoke<string>('stockfish_installer', { avance });
+  return invoke<T>(commande, { avance });
 }
+/** Le coup de Stockfish à pleine puissance. `pendule` : secondes restantes aux Blancs, aux Noirs, et l'ajout par coup. */
+export const stockfishJoue = (depart: string, coups: string[], pendule: [number, number, number] | null) => invoke<string>('stockfish_joue', { depart, coups, pendule });
+/** Le numéro de cette version, et si elle vient d'être installée. */
+export const majIci = () => invoke<[string, boolean]>('maj_ici');
+export const majChercher = () => invoke<{ nom: string; octets: number } | null>('maj_chercher');
+export const majInstaller = (onAvance: (part: number) => void) => telecharger<string>('maj_installer', onAvance);
+export const majRelancer = () => invoke<void>('maj_relancer');
 export const stopLive = () => invoke<void>('live_stop');
 /** Efface tout ce que le joueur a laissé, puis repart comme à la première ouverture. Rien ne doit se réenregistrer entre-temps. */
 export async function toutEffacer() {

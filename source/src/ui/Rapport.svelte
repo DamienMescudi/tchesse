@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import type { DrawShape } from '@lichess-org/chessground/draw';
   import type { Fleche } from '../lib/fleches';
+  import { coupNo } from '../lib/pgn';
   import { VERDICTS, MAUVAIS, type Report, type PlyReport, type Verdict } from '../lib/report';
   import { makeFen, makeSan, moveOf, posOf, sanLine } from '../lib/chess';
   import { evalText, winPct, type EngineLine } from '../lib/evalmath';
@@ -25,6 +26,7 @@
   import Piece from './Piece.svelte';
   import Joueur from './Joueur.svelte';
   import Jauge from './Jauge.svelte';
+  import Lignes from './Lignes.svelte';
   import Coups from './Coups.svelte';
   import Tete from './Tete.svelte';
 
@@ -105,7 +107,7 @@
     ply = Math.max(-1, Math.min(r.plies.length - 1, p));
     onglet = 'resume';
     suit = feuille;
-    if (ply === avant + 1 && ply >= 0) (r.plies[ply].san.includes('x') ? son.prise : son.coup)();
+    if (ply === avant + 1 && ply >= 0) son.coup(r.plies[ply].san);
   }
   function touche(e: KeyboardEvent) {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
@@ -146,9 +148,9 @@
     const m = moveOf(uci);
     const san = makeSan(pos, m);
     pos.play(m);
-    son[san.includes('x') ? 'prise' : 'coup']();
     const suivant = !libre && r.plies[ply + 1]?.uci === uci;
     if (suivant) return va(ply + 1);
+    son.coup(san);
     clearTimeout(film);
     explorer(makeFen(pos.toSetup()), uci, [...(libre?.sans ?? []), san], libre?.depuis ?? ply);
     onglet = 'resume';
@@ -170,7 +172,7 @@
       pos.play(moveOf(ligne[i].uci));
       f = makeFen(pos.toSetup());
       sans.push(ligne[i].san);
-      son[ligne[i].san.includes('x') ? 'prise' : 'coup']();
+      son.coup(ligne[i].san);
       const fini = i + 1 >= ligne.length;
       if (fini) explorer(f, ligne[i].uci, [...sans], depart);
       else {
@@ -211,10 +213,10 @@
     const fini = (ok: boolean, msg: string) => {
       if (exo?.p !== x.p) return;
       if (ok) {
-        son.juste(3);
+        son.reussi();
         libre = { depuis: x.p.ply - 1, fen: makeFen(pos.toSetup()), uci, sans: [san], auto: true };
       } else {
-        son.faux();
+        son.erreur();
         rev++;
       }
       exo = { ...x, etat: ok ? 'bravo' : 'rate', msg };
@@ -268,9 +270,11 @@
     const w = p < 0 ? r.winStart : r.plies[p].win;
     return Math.round(moi === 'white' ? w : 100 - w);
   };
-  const numero = (p: number) => `${Math.floor(p / 2) + 1}${p % 2 ? '…' : '.'}`;
+  /** les parties qui partent d'une position posée ne commencent pas toujours au premier coup, ni par les Blancs */
+  const numeroDe = (p: number) => coupNo(r.game.fens, p);
+  const numero = (p: number) => `${numeroDe(p)}${r.plies[p].color === 'black' ? '…' : '.'}`;
   const pendule = (c: 'white' | 'black') => [...r.plies.slice(0, ply + 1)].reverse().find((x) => x.color === c)?.clock;
-  const materiel = $derived(materielDe(fen));
+  const materiel = $derived(materielDe(fen, r.game.fens[0]));
   /** note d'une phase, dite avec les mêmes pastilles que les coups */
   const notePhase = (x: number): Verdict => (x >= 92 ? 'meilleur' : x >= 82 ? 'excellent' : x >= 72 ? 'bon' : x >= 60 ? 'imprecision' : x >= 45 ? 'erreur' : 'gaffe');
   const cles = $derived([...r.plies].filter((p) => p.color === moi && MAUVAIS.includes(p.verdict)).sort((a, b) => b.loss - a.loss).slice(0, 4).sort((a, b) => a.ply - b.ply));
@@ -278,7 +282,6 @@
   const reessayer = $derived(t('Try again', 'Réessayer', 'Reintentar'));
   const auxPuzzles = $derived(t('Go to puzzles', 'Passer aux puzzles', 'Ir a los problemas'));
   const dansPartie = $derived(t('See it in the game', 'Voir dans la partie', 'Ver en la partida'));
-  const numeroDe = (p: number) => Math.floor(p / 2) + 1;
   const ouvrir = (o: Onglet) => {
     if (o !== 'erreurs') return montrer(o);
     if (fautes.length) return exercice(exo?.i ?? 0);
@@ -294,9 +297,6 @@
 
 {#snippet joueur(c: 'white' | 'black')}<Joueur nom={nomDe(c)} elo={eloDe(c)} noir={c === 'black'} materiel={materiel[c]} pendule={pendule(c)} />{/snippet}
 {#snippet compte(c: 'white' | 'black', v: Verdict, k: number)}{#if k}<button title={t(`${VERDICTS[v].nom}: see the next one`, `${VERDICTS[v].nom} : voir le suivant`, `${VERDICTS[v].nom}: ver el siguiente`)} onclick={() => chercher(c, v)}>{k}</button>{:else}<b class="z">0</b>{/if}{/snippet}
-{#snippet moteurs(l: NonNullable<typeof direct>)}
-  <ul class="moteur">{#each l.lines as x}<li><strong>{evalText(x, l.fen.split(' ')[1] === 'w')}</strong><span>{#each sanLine(l.fen, x.pv, 7) as m}<San san={m.san} />{' '}{/each}</span></li>{/each}</ul>
-{/snippet}
 
 <div class="scene">
   <section class="jeu">
@@ -318,7 +318,7 @@
           <div class="duel">
             {#each [moi, lui] as const as c}<div class:lui={c === lui}><b class="gros">{pct(r[c].precision) || '–'}</b><span title={nomDe(c)}>{c === moi ? t('your accuracy', 'ta précision', 'tu precisión') : nomDe(c)}</span></div>{/each}
           </div>
-          <Courbe plies={r.plies} depart={r.winStart} actuel={ply} {moi} onva={(p) => va(p, false)} />
+          <Courbe {numero} plies={r.plies} depart={r.winStart} actuel={ply} {moi} onva={(p) => va(p, false)} />
         </div>
         <div class="tab" role="table" aria-label={t('Comparison of the two players', 'Comparaison des deux joueurs', 'Comparación de los dos jugadores')}>
           {#each lignesVues as v}
@@ -332,7 +332,7 @@
             {#if a !== undefined || b !== undefined}<div><h3>{#if a !== undefined}<Signe v={notePhase(a)} taille={15} />{/if}{nom}</h3><b class="gros">{#if a !== undefined}{Math.round(a)}<small>%</small>{:else}–{/if}</b><span>{b !== undefined ? t(`opponent ${Math.round(b)}%`, `${Math.round(b)} % en face`, `rival ${Math.round(b)} %`) : ''}</span></div>{/if}
           {/each}
         </div>
-        <div class="liste bord"><Coups coups={r.game.moves} verdicts={r.plies.map((p) => p.verdict)} actuel={libre ? -2 : ply} onva={va} page {suit} /></div>
+        <div class="liste bord"><Coups premier={+r.game.fens[0].split(' ')[5]} coups={r.game.moves} verdicts={r.plies.map((p) => p.verdict)} actuel={libre ? -2 : ply} onva={va} page {suit} /></div>
         <div class="phrase mot bord"><h2>{r.titre}</h2><p class="doux"><Riche texte={r.recit} /></p></div>
       </div>
       <div class="dit">
@@ -340,7 +340,7 @@
           <div class="avis libre">
             <div class="ht"><h2>{libre.auto ? t('What follows', 'La suite', 'La continuación') : t('Your line', 'Ta variante', 'Tu variante')}</h2><button class="bouton mini" onclick={quitter}><Icone nom="gauche" taille={13} />{t('Back to the game', 'Retour à la partie', 'Volver a la partida')}</button></div>
             <p class="var">{#each libre.sans as s}<span class="puce"><San san={s} /></span> {/each}</p>
-            {#if !libre.auto}{#if lignes}{@render moteurs(lignes)}{:else}<p class="petit doux">{posOf(fen).isEnd() ? t('The game is over.', 'La partie est finie.', 'La partida ha terminado.') : t('Stockfish is thinking…', 'Stockfish réfléchit…', 'Stockfish está pensando…')}</p>{/if}{/if}
+            {#if !libre.auto}{#if lignes}<Lignes fen={lignes.fen} lines={lignes.lines} />{:else}<p class="petit doux">{posOf(fen).isEnd() ? t('The game is over.', 'La partie est finie.', 'La partida ha terminado.') : t('Stockfish is thinking…', 'Stockfish réfléchit…', 'Stockfish está pensando…')}</p>{/if}{/if}
           </div>
         {:else if courant}
           {#key ply}
@@ -366,9 +366,9 @@
       </div>
       <div class="rang">
         <button class="bascule" role="switch" aria-checked={moteur || !!libre} disabled={!!libre} onclick={() => (moteur = !moteur)}><i></i>{t('Live Stockfish', 'Stockfish en direct', 'Stockfish en directo')}</button>
-        {#if lignes}<span class="petit doux chiffres">{t('Depth', 'Profondeur', 'Profundidad')} {lignes.depth}</span>{/if}
+        {#if lignes}<span class="petit doux chiffres">{t('Depth', 'Profondeur', 'Profundidad')} {lignes.depth}</span>{:else}<button class="lien petit" onclick={() => aller({ nom: 'labo', partie: r.game, ply, cote: orientation })}>{t('Open in the Lab', 'Ouvrir dans le labo', 'Abrir en el laboratorio')}</button>{/if}
       </div>
-      {#if moteur && !libre}<div class="vivant">{#if lignes}{@render moteurs(lignes)}{:else}<p class="petit doux">{posOf(fen).isEnd() ? t('The game is over.', 'La partie est finie.', 'La partida ha terminado.') : t('Stockfish is thinking…', 'Stockfish réfléchit…', 'Stockfish está pensando…')}</p>{/if}</div>{/if}
+      {#if moteur && !libre}<div class="vivant">{#if lignes}<Lignes fen={lignes.fen} lines={lignes.lines} />{:else}<p class="petit doux">{posOf(fen).isEnd() ? t('The game is over.', 'La partie est finie.', 'La partida ha terminado.') : t('Stockfish is thinking…', 'Stockfish réfléchit…', 'Stockfish está pensando…')}</p>{/if}</div>{/if}
       <div class="pied nav">
         <button class="bouton" onclick={() => va(-1)} aria-label={t('Start', 'Début', 'Inicio')} title={t('Start', 'Début', 'Inicio')} disabled={ply < 0}><Icone nom="debut" taille={17} /></button>
         <button class="bouton" onclick={() => va(ply - 1)} aria-label={t('Previous move', 'Coup précédent', 'Jugada anterior')} title={t('Previous move', 'Coup précédent', 'Jugada anterior')} disabled={ply < 0}><Icone nom="gauche" taille={17} /></button>
@@ -470,17 +470,7 @@
   .liste { flex: none; margin-top: -10px; }
   /* le mot de la fin, sous le dernier coup */
   .mot { flex: none; margin-top: -8px; padding: 17px 18px 3px; border-top: 1px solid var(--trait); }
-  .rang { flex: none; display: flex; align-items: center; justify-content: space-between; height: 37px; padding: 0 18px 0 12px; border-top: 1px solid var(--trait); }
-  .bascule { display: flex; align-items: center; gap: 9px; font-weight: 650; padding: 5px 7px; border-radius: 3px; }
-  .bascule i { width: 32px; height: 18px; border-radius: 18px; background: var(--nul); position: relative; transition: background 0.15s; }
-  .bascule i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.35); transition: translate 0.15s; }
-  .bascule[aria-checked='true'] i { background: var(--prim); }
-  .bascule[aria-checked='true'] i::after { translate: 13px 0; }
-  .vivant { flex: none; padding: 2px 18px 10px; min-height: 66px; }
   .rang + .nav, .vivant + .nav { border-top: 0; padding-top: 2px; }
-  .moteur { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; }
-  .moteur li { display: grid; grid-template-columns: 49px minmax(0, 1fr); align-items: baseline; font-size: var(--t5); }
-  .moteur li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
   /* le coup en cours reste sous les yeux, où qu'on soit dans la page */
   .dit { flex: none; max-height: 36%; overflow-y: auto; border-top: 1px solid var(--trait); }

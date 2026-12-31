@@ -4,7 +4,7 @@ import { gameAccuracy, moveAccuracy, winPct, type EngineLine } from './evalmath'
 import { explainBad, explainGood, isEndgame, type Ctx, type Note, type Tag, num } from './explain';
 import { inBook, openingName, openingOf } from './book';
 import { decimales, langue, pourcent, rang, t, type Langue } from './langue.svelte';
-import type { ParsedGame } from './pgn';
+import { coupNo, type ParsedGame } from './pgn';
 import { minorsAndMajors } from './chess';
 
 export type Verdict = 'brillant' | 'tresbon' | 'meilleur' | 'excellent' | 'bon' | 'theorie' | 'force' | 'imprecision' | 'rate' | 'erreur' | 'gaffe';
@@ -336,7 +336,7 @@ function ecrire(r: Calculs, lignes: EngineLine[]): Report {
   const o = r.opening && openingOf(game.fens[r.opening.bookPly + 1]);
   const report: Report = {
     ...r, lignes, langue: langue(), plies, opening: r.opening && { ...r.opening, nom: o ? openingName(o[1]) : r.opening.nom },
-    titre: '', recit: '', lecons: lessons(plies, me), positif: praise(plies, me), temps: timing(plies, me, parseInt(game.timeControl ?? '') || 0),
+    titre: '', recit: '', lecons: lessons(plies, me), positif: praise(plies, me, game.fens), temps: timing(plies, me, parseInt(game.timeControl ?? '') || 0),
   };
   return Object.assign(report, story(report));
 }
@@ -439,7 +439,7 @@ function lessons(plies: PlyReport[], me: Color): Lecon[] {
   return [...by.values()].sort((a, b) => b.cout - a.cout).slice(0, 3);
 }
 
-function praise(plies: PlyReport[], me: Color): string | undefined {
+function praise(plies: PlyReport[], me: Color, fens: string[]): string | undefined {
   const mine = plies.filter((p) => p.color === me);
   const star = mine.find((p) => p.verdict === 'brillant') ?? mine.find((p) => p.verdict === 'tresbon');
   if (star) {
@@ -456,8 +456,8 @@ function praise(plies: PlyReport[], me: Color): string | undefined {
     if (run > best) (best = run), (end = p.ply);
   }
   if (best >= 4) {
-    const from = Math.floor((end - (best - 1) * 2) / 2) + 1;
-    const au = Math.floor(end / 2) + 1;
+    const from = coupNo(fens, end - (best - 1) * 2);
+    const au = coupNo(fens, end);
     return t(`You strung together ${best} clean moves in a row, from move ${from} to move ${au}.`, `Tu as aligné ${best} coups propres d’affilée, du ${rang(from)} au ${rang(au)}.`, `Encadenaste ${best} jugadas limpias seguidas, de la ${from} a la ${au}.`);
   }
   const { recus, pris } = gifts(plies, me);
@@ -501,7 +501,7 @@ function story(r: Report): Pick<Report, 'titre' | 'recit' | 'cle'> {
   const res = r.game.result;
   const won = res === (me === 'white' ? '1-0' : '0-1');
   const lost = res === (me === 'white' ? '0-1' : '1-0');
-  const no = (ply: number) => Math.floor(ply / 2) + 1;
+  const no = (ply: number) => coupNo(r.game.fens, ply);
   /** « move 12 », « 12e coup », « jugada 12 » */
   const coup = (ply: number) => t(`move ${no(ply)}`, `${rang(no(ply))} coup`, `jugada ${no(ply)}`);
   const puce = (p: PlyReport) => `[[${p.san}|${p.uci}|${p.ply}]]`;

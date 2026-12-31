@@ -126,7 +126,7 @@ export function verifier(rangs: number[]) {
     const reste = c.rang < dernier ? totalPour(c.rang + 1) - c.total : 0, cible = RANGS[c.rang + 1]?.nom ?? '';
     annoncer(nomRang(c), monte ? t('New rank.', 'Nouveau rang.', 'Nuevo rango.')
       : reste > 0 ? t(`${reste} more ${reste > 1 ? 'tiers' : 'tier'} to reach ${cible}.`, `Encore ${reste} ${reste > 1 ? 'paliers' : 'palier'} avant ${cible}.`, `${reste > 1 ? `Te faltan ${reste} niveles` : 'Te falta 1 nivel'} para ${cible}.`)
-      : t(`One goal is keeping you from ${cible}.`, `Un objectif te retient avant ${cible}.`, `Un objetivo te separa de ${cible}.`), 'succes');
+      : t(`One goal is keeping you from ${cible}.`, `Un objectif te retient avant ${cible}.`, `Un objetivo te separa de ${cible}.`), 'succes', monte ? 'rang' : undefined);
   }
   if (neuf) sauver();
 }

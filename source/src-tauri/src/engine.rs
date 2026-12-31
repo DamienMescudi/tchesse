@@ -158,6 +158,9 @@ fn parse_info(line: &str) -> Option<(usize, Line)> {
 fn valid_fen(fen: &str) -> bool {
     fen.len() < 120 && fen.chars().all(|c| c.is_ascii_alphanumeric() || "/ -".contains(c))
 }
+fn valid_coup(c: &str) -> bool {
+    c.len() < 6 && c.chars().all(|x| x.is_ascii_alphanumeric())
+}
 
 #[tauri::command]
 pub async fn analyze(
@@ -319,7 +322,7 @@ pub async fn live_stop(engine: tauri::State<'_, Engine>) -> Result<(), String> {
 /// Un fil, 2 Mo de mémoire, 256 lignes : les réglages avec lesquels les bots ont été mesurés. Les changer changerait leur niveau.
 #[tauri::command]
 pub async fn noter_coups(engine: tauri::State<'_, Engine>, fen: String, depth: u32, coups: Vec<String>) -> Result<Vec<(String, u32, i32)>, String> {
-    if !valid_fen(&fen) || !coups.iter().all(|c| c.len() < 6 && c.chars().all(|x| x.is_ascii_alphanumeric())) {
+    if !valid_fen(&fen) || !coups.iter().all(|c| valid_coup(c)) {
         return Err("moteur.position".into());
     }
     let (path, bot) = (engine.path.clone(), engine.bot.clone());
@@ -357,6 +360,37 @@ pub async fn noter_coups(engine: tauri::State<'_, Engine>, fen: String, depth: u
         }
         *g = Some(p);
         Ok(notes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// ---------- Stockfish lui-même, comme adversaire ----------
+
+/// Son coup, sans aucun bridage : la moitié des processeurs, et trois secondes au plus. `coups` : la partie depuis `depart`, pour qu'il voie venir les répétitions.
+/// `pendule` : secondes restantes aux blancs, aux noirs, et l'ajout par coup.
+#[tauri::command]
+pub async fn stockfish_joue(engine: tauri::State<'_, Engine>, depart: String, coups: Vec<String>, pendule: Option<(f64, f64, f64)>) -> Result<String, String> {
+    if !valid_fen(&depart) || !coups.iter().all(|c| valid_coup(c)) {
+        return Err("moteur.position".into());
+    }
+    let path = engine.path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+        let mut p = Proc::spawn(&path, (cpus / 2).clamp(1, 12), 256, 1)?;
+        let ms = |s: f64| (s.max(0.05) * 1000.0) as u64;
+        let horloge = pendule.map(|(b, n, i)| format!(" wtime {} btime {} winc {i} binc {i}", ms(b), ms(n), i = (i * 1000.0) as u64)).unwrap_or_default();
+        p.send(&format!("position fen {depart} moves {}\ngo movetime 3000{horloge}", coups.join(" ")))?;
+        let mut line = String::new();
+        loop {
+            line.clear();
+            if p.out.as_mut().unwrap().read_line(&mut line).map_err(|e| e.to_string())? == 0 {
+                return Err("moteur.arret".into());
+            }
+            if let Some(c) = line.strip_prefix("bestmove ") {
+                return Ok(c.split_whitespace().next().unwrap_or("").to_string());
+            }
+        }
     })
     .await
     .map_err(|e| e.to_string())?

@@ -1,6 +1,6 @@
 // Tout ce que TCHESSE retient du joueur, sauvegardé dans data/profil.json.
 import { loadDoc, saveDoc, type Puzzle } from './backend';
-import { regleSon } from './son';
+import { regleSon, type Groupe } from './son';
 import type { Verdict } from './report';
 import type { Tag } from './explain';
 import type { Difficulte } from './atelier';
@@ -26,6 +26,8 @@ export interface Profil {
   pseudo: string;
   son: boolean;
   volume: number;
+  /** les groupes de sons gardés */
+  sons: Record<Groupe, boolean>;
   plateau: string;
   perso: { clair: string; fonce: string };
   pieces: string;
@@ -61,7 +63,7 @@ export interface Profil {
 }
 const neuf = (): Profil => ({
   langue: 'en',
-  pseudo: '', son: true, volume: 0.7, plateau: 'iris', perso: { clair: '#EFE3CF', fonce: '#8C6A7A' }, pieces: 'argent', elo: 900, joues: 0, resolus: 0,
+  pseudo: '', son: true, volume: 0.7, sons: { coups: true, echec: true, resultats: true, alertes: true }, plateau: 'iris', perso: { clair: '#EFE3CF', fonce: '#8C6A7A' }, pieces: 'argent', elo: 900, joues: 0, resolus: 0,
   serie: { jours: 0, dernier: '', record: 0 },
   jour: { date: '', quetes: [], resolus: 0 },
   rafale: { record: 0, combo: 0, parties: 0 }, mesure: 0,
@@ -75,14 +77,15 @@ export interface Annonce {
   titre: string;
   texte: string;
   icone: string;
+  bruit?: 'rang' | 'pret';
 }
 export const annonces = $state<Annonce[]>([]);
 let an = 1;
 // pendant une Rafale, les annonces attendent la fin du chrono
 export const scene = $state({ prise: false });
-export function annoncer(titre: string, texte: string, icone = 'check') {
+export function annoncer(titre: string, texte: string, icone = 'check', bruit?: Annonce['bruit']) {
   const id = an++;
-  annonces.push({ id, titre, texte, icone });
+  annonces.push({ id, titre, texte, icone, bruit });
   if (annonces.length === 1) passer();
 }
 /** Une annonce à la fois ; quand plusieurs attendent, elles passent plus vite. */
@@ -91,6 +94,26 @@ function passer() {
     if (!scene.prise) annonces.shift();
     if (annonces.length) passer();
   }, annonces.length > 1 ? 2200 : 4200);
+}
+
+const appliquerSon = () => regleSon(profil.son, profil.volume, $state.snapshot(profil.sons));
+/** Coupe ou remet tous les sons. Remettre le son avec un volume à zéro n'aurait aucun effet : il remonte. */
+export function toutSon(on: boolean) {
+  profil.son = on;
+  if (on && !profil.volume) profil.volume = 0.7;
+  appliquerSon();
+  sauver();
+}
+export function volumeSon(v: number) {
+  profil.volume = v;
+  profil.son = v > 0;
+  appliquerSon();
+  sauver();
+}
+export function groupeSon(g: Groupe, on: boolean) {
+  profil.sons[g] = on;
+  appliquerSon();
+  sauver();
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +131,7 @@ export async function charger() {
   parler(profil.langue);
   moderniser();
   pret = true;
-  regleSon(profil.son, profil.volume);
+  appliquerSon();
   nouveauJour();
 }
 
@@ -123,8 +146,8 @@ function moderniser() {
   }
 }
 /** « X contre Y, 12e coup » */
-export function titrePerso(p: NonNullable<Puzzle['perso']>): string {
-  const n = Math.floor(p.ply / 2) + 1;
+export function titrePerso(x: Puzzle): string {
+  const p = x.perso!, n = +x.fen.split(' ')[5];
   if (!p.blancs && !p.noirs) return t(`Move ${n}`, `${rang(n)} coup`, `Jugada ${n}`);
   return t(`${p.blancs} vs ${p.noirs}, move ${n}`, `${p.blancs} contre ${p.noirs}, ${rang(n)} coup`, `${p.blancs} contra ${p.noirs}, jugada ${n}`);
 }

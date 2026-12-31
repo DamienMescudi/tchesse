@@ -67,7 +67,7 @@
     return t(mat ? `You ${e.permis ? 'allowed' : 'had'} mate in ${e.mat}` : m, `${m} en ${e.mat}`, mat ? `${e.permis ? 'Permitiste' : 'Tenías'} mate en ${e.mat}` : m);
   };
   const quel = (e: Erreur) => {
-    const n = Math.floor(e.ply / 2) + 1;
+    const n = +e.fen.split(' ')[5];
     return t(`move ${n}`, `${rang(n)} coup`, `jugada ${n}`);
   };
   const nomDe = (e: Erreur) => nomJoueur(e.contre, e.lien);

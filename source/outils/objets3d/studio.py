@@ -309,7 +309,7 @@ def rond(P,r,n=6):                                                    # arrondit
     return o
 def icone(n):
     A=mat('satin',.84,1,.2);nn=A.node_tree.nodes;ll=A.node_tree.links;ge=nn.new('ShaderNodeNewGeometry');dp=nn.new('ShaderNodeVectorMath');dp.operation='DOT_PRODUCT';dp.inputs[1].default_value=(-.34,0,.94)
-    mr=nn.new('ShaderNodeMapRange');b0,b1=dict(accueil=(4,50),analyse=(-48,26),puzzles=(-26,30),succes=(-16,62),reglages=(-28,28),jouer=(-34,36)).get(n,(-24,28));mr.inputs['From Min'].default_value=b0;mr.inputs['From Max'].default_value=b1;cr=nn.new('ShaderNodeValToRGB')
+    mr=nn.new('ShaderNodeMapRange');b0,b1=dict(accueil=(4,50),analyse=(-48,26),puzzles=(-26,30),succes=(-16,62),labo=(-10,66),reglages=(-28,28),jouer=(-34,36)).get(n,(-24,28));mr.inputs['From Min'].default_value=b0;mr.inputs['From Max'].default_value=b1;cr=nn.new('ShaderNodeValToRGB')
     k0,k1=cr.color_ramp.elements;k0.color=(.30,.32,.36,1);k1.color=(1,1,1,1);k=cr.color_ramp.elements.new(.55);k.color=(.66,.68,.72,1);ll.new(ge.outputs['Position'],dp.inputs[0]);ll.new(dp.outputs['Value'],mr.inputs[0]);ll.new(mr.outputs[0],cr.inputs[0]);ll.new(cr.outputs[0],nn['Principled BSDF'].inputs['Base Color'])
     N=mat('noir',.02,0,.12,1.);e=bpy.data.objects.new('i',None);bpy.context.collection.objects.link(e);avant=set(bpy.data.objects);R=(0,0,G(-26))
     if n=='accueil':
@@ -325,6 +325,9 @@ def icone(n):
         tourne([(0,0),(0,0),(18,0),(19,1),(19,7),(19,7),(17.6,8.2),(12,8.6),(12,8.6),(11,13),(5.4,15.5),(4,20),(4,23),(7,26),(17,32),(23,43),(25,60),(25,60),(27.2,60.6),(27.6,62.4),(26.6,64),(24,64),(24,64),(22,46),(14,34),(0,31)],A,(0,0,0))
         for s in(-1,1): tube([(s*x,0,z) for x,z in lisse([(24,57),(33,59),(39,54),(37,44),(29,36),(19,35)],3)],2.9,A)
         R=(0,0,G(-24))
+    elif n=='labo':                                                   # une fiole, et deux bulles qui s'en échappent
+        tourne([(0,0),(0,0),(21,0),(25.5,1.6),(27,5),(25.5,9.5),(9.6,37),(8,42),(8,53),(8,53),(11,53.6),(12,56),(11,58.4),(7.4,59),(5.6,57),(5.6,46),(0,44)],A,(0,0,0))
+        boule(4.4,(3.4,0,68),A);boule(2.9,(-3.6,0,77),A);R=(0,G(8),G(-20))
     elif n=='jouer':                                                  # deux épées croisées
         for k in(-1,1):
             L=[rond([(-5.4,-14),(5.4,-14),(5.4,40),(0,51),(-5.4,40)],1.2)],[rond([(-15,-21),(15,-21),(15,-14),(-15,-14)],3)],[rond([(-4,-37),(4,-37),(4,-20),(-4,-20)],1.6)]

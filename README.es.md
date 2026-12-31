@@ -18,7 +18,7 @@ TCHESSE va al lado. Sigues jugando en Chess.com y vienes aquí para analizar y e
 | Explicaciones escritas de las jugadas | no se indica | en todas las jugadas con Diamond | **incluidas** |
 | Problemas con puntuación | 3 al día | ilimitados desde Gold | **ilimitados** |
 | Problemas contrarreloj | 1 al día | ilimitados desde Gold | **ilimitados** |
-| Bots | más de 20 | más de 100 desde Gold | 10, ajustados con jugadores reales |
+| Bots | más de 20 | más de 100 desde Gold | 10, ajustados con jugadores reales, más Stockfish |
 | Jugar contra personas reales | sí | sí | no |
 | Lecciones y vídeos | algunos | sí | no |
 
@@ -43,6 +43,21 @@ Diez bots, de 400 a 2200, cada uno con su metal y su carácter. Han aprendido de
 <img src="images/partie.webp" width="860" alt="Una partida en curso">
 
 El metal reacciona durante la partida. Al terminar, un clic basta para analizarla.
+
+El undécimo rival es el propio Stockfish, a plena potencia. Hasta los campeones del mundo pierden contra él, pero nada te impide intentarlo.
+
+## Probarlo todo en el laboratorio
+
+<img src="images/labo.webp" width="860" alt="Una posición explicada en el laboratorio">
+
+Un tablero donde todo está permitido, para probar una idea o explicarle una posición a alguien.
+
+- **Colocar**: pon las piezas a mano, o pega una posición (FEN) o una partida (PGN).
+- **Explorar**: juegas con los dos bandos. Vuelve atrás, juega otra cosa y aparece una variante. Añade notas, flechas y casillas de cuatro colores, y enciende Stockfish cuando quieras su opinión.
+- **Jugar desde aquí** contra cualquier bot, o contra Stockfish.
+- **Guardar** tus posiciones, o copiarlas con sus variantes, notas y flechas.
+
+Una partida analizada se abre en el laboratorio con un clic.
 
 ## Entrenar
 
@@ -69,16 +84,20 @@ TCHESSE no ha inventado nada. Reúne lo que otros decidieron compartir: [Stockfi
 1. Descarga el zip de la [última versión](../../releases/latest), haz clic derecho y elige **Extraer todo**.
 2. Abre `TCHESSE.exe` sin sacarlo de su carpeta.
 3. Si Windows muestra una pantalla azul, haz clic en **Más información** y luego en **Ejecutar de todas formas**. Solo significa que el programa no está firmado, porque la firma es de pago.
-4. La primera vez, TCHESSE descarga Stockfish por su cuenta.
+4. La primera vez, haz clic en **Download Stockfish**. Tarda unos segundos y se hace una sola vez.
 5. El programa se abre en inglés. Para el español: **Settings**, **General**, **Language**.
+
+### Actualizaciones
+
+Cuando sale una versión nueva, TCHESSE lo dice al abrirse y ofrece instalarla. Tus partidas y tus ajustes no cambian.
 
 ### De dónde viene Stockfish
 
-[Stockfish](https://stockfishchess.org) es el motor que calcula los análisis. Es libre y gratuito. TCHESSE lo descarga de la [página oficial del proyecto](https://github.com/official-stockfish/Stockfish/releases), compara el archivo con la huella publicada, comprueba que arranca y lo instala. ¿Sale una versión nueva? **Ajustes, General, Buscar actualizaciones.**
+[Stockfish](https://stockfishchess.org) es el motor que calcula los análisis. Es libre y gratuito. TCHESSE lo descarga de la [página oficial del proyecto](https://github.com/official-stockfish/Stockfish/releases), compara el archivo con la huella publicada, comprueba que arranca y lo instala. ¿Sale una versión nueva? **Ajustes, General, Stockfish.**
 
 ### Tus datos
 
-Tu perfil, tus partidas y tus análisis se quedan en tu PC. TCHESSE solo se conecta a Chess.com, para leer tus partidas públicas, y a GitHub, para Stockfish.
+Tu perfil, tus partidas y tus análisis se quedan en tu PC. TCHESSE solo se conecta a Chess.com, para leer tus partidas públicas, y a GitHub, para Stockfish y las versiones nuevas.
 
 ## Compilarlo tú mismo
 

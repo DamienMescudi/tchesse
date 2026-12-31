@@ -18,7 +18,7 @@ TCHESSE sits alongside it. You keep playing on Chess.com, and you come here to a
 | Written explanations of the moves | not stated | on every move with Diamond | **included** |
 | Rated puzzles | 3 a day | unlimited from Gold | **unlimited** |
 | Puzzles against the clock | 1 a day | unlimited from Gold | **unlimited** |
-| Bots | more than 20 | more than 100 from Gold | 10, tuned on real players |
+| Bots | more than 20 | more than 100 from Gold | 10, tuned on real players, plus Stockfish |
 | Playing real people | yes | yes | no |
 | Lessons and videos | some | yes | no |
 
@@ -43,6 +43,21 @@ Ten bots, from 400 to 2200, each with its own metal and its own character. They 
 <img src="images/partie.webp" width="860" alt="A game in progress">
 
 The metal reacts as the game goes on. When it's over, one click analyzes it.
+
+The eleventh opponent is Stockfish itself, at full strength. Even world champions lose to it, but nothing stops you from trying.
+
+## Try things out in the Lab
+
+<img src="images/labo.webp" width="860" alt="A position explained in the Lab">
+
+A board where everything is allowed, to test an idea or explain a position to someone.
+
+- **Set up** any position by hand, or paste a FEN or a PGN.
+- **Explore**: you move both sides. Go back and play something else, and a variation appears. Add notes, arrows and marked squares in four colors, and turn Stockfish on when you want its opinion.
+- **Play from here** against any bot, or Stockfish.
+- **Save** your positions, or copy them with their variations, notes and arrows.
+
+Any game you've analyzed opens in the Lab in one click.
 
 ## Train
 
@@ -69,15 +84,19 @@ TCHESSE didn't invent anything. It puts together what others chose to share: [St
 1. Download the zip of the [latest version](../../releases/latest), then right-click it and choose **Extract All**.
 2. Open `TCHESSE.exe`, and leave it in its folder.
 3. If Windows shows a blue screen, click **More info**, then **Run anyway**. It only means the program isn't signed, because signing costs money.
-4. The first time you open it, TCHESSE downloads Stockfish by itself.
+4. The first time you open it, click **Download Stockfish**. It takes a few seconds, just once.
+
+### Updates
+
+When a new version comes out, TCHESSE tells you as it opens and offers to install it. Your games and settings stay as they are.
 
 ### Where Stockfish comes from
 
-[Stockfish](https://stockfishchess.org) is the engine behind the analysis. It's free and open source. TCHESSE downloads it from the [project's official page](https://github.com/official-stockfish/Stockfish/releases), checks the file against the published fingerprint, makes sure it starts, then installs it. A new version is out? **Settings, General, Check for updates.**
+[Stockfish](https://stockfishchess.org) is the engine behind the analysis. It's free and open source. TCHESSE downloads it from the [project's official page](https://github.com/official-stockfish/Stockfish/releases), checks the file against the published fingerprint, makes sure it starts, then installs it. A new version is out? **Settings, General, Stockfish.**
 
 ### Your data
 
-Your profile, your games and your analyses stay on your PC. TCHESSE only talks to Chess.com, to read your public games, and to GitHub, for Stockfish.
+Your profile, your games and your analyses stay on your PC. TCHESSE only talks to Chess.com, to read your public games, and to GitHub, for Stockfish and new versions.
 
 ## Build it yourself
 

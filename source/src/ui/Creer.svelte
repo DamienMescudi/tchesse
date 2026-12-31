@@ -7,6 +7,7 @@
   import { makeSan, moveOf, posOf, type Color } from '../lib/chess';
   import { noter, profil, sauver } from '../lib/etat.svelte';
   import { lireErreur } from '../lib/erreurs';
+  import { son } from '../lib/son';
   import { nombre, pays, t } from '../lib/langue.svelte';
   import Affiche from './Affiche.svelte';
   import Bilan from './Bilan.svelte';
@@ -98,6 +99,7 @@
     clearInterval(film);
     if (!trouve) return void (vue = 'accueil');
     ajouter(trouve);
+    son.pret();
     poser(trouve);
   }
   function stop() {

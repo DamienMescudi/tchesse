@@ -1,4 +1,4 @@
-// Un bot = une masse de métal liquide. Une seule forme, dix métaux, cinq humeurs. Tout est calculé, aucune image.
+// Un bot = une masse de métal liquide. Une seule forme, dix métaux et un miroir noir, cinq humeurs. Tout est calculé, aucune image.
 export interface Metal {
   teinte: [number, number, number];
   rugueux: number;
@@ -23,6 +23,8 @@ export const METAUX: Record<string, Metal> = {
   Chrome: { teinte: [0.9, 0.93, 0.97], rugueux: 0.0, repos: 0.035, vif: 0.4, pics: 150, lourd: 0 },
   Titane: { teinte: [0.66, 0.64, 0.63], rugueux: 0.24, repos: 0.09, vif: 0.7, pics: 130, lourd: -0.06, irise: 1 },
   Tungstène: { teinte: [0.5, 0.51, 0.54], rugueux: 0.1, repos: 0.02, vif: 0.3, pics: 150, lourd: 0, facettes: 1 },
+  // pas un métal : une sphère parfaite, noire, qui ne tremble jamais
+  Stockfish: { teinte: [0.16, 0.17, 0.2], rugueux: 0.05, repos: 0, vif: 0.35, pics: 120, lourd: 0, irise: 1 },
 };
 /** pics, fige, chute, coque : ce que l'humeur fait à la matière */
 export const HUMEURS = { calme: [0, 0, 0, 0], reflechit: [0, 1, 0, 0], attaque: [1, 0, 0, 0], bourde: [0, 0, 1, 0], defend: [0, 0, 0, 1] };

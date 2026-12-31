@@ -1,6 +1,6 @@
 import { parsePgn, parseComment, startingPosition } from 'chessops/pgn';
 import { parseSan } from 'chessops/san';
-import { Chess, makeFen, makeSan, uciOf, type Color } from './chess';
+import { Chess, INITIAL_FEN, makeFen, makeSan, uciOf, type Color } from './chess';
 import { t } from './langue.svelte';
 
 export interface GameMove {
@@ -29,6 +29,9 @@ export interface ParsedGame {
   moves: GameMove[];
 }
 
+/** Le numéro du coup joué au rang `ply`. Il se lit dans la position : une partie peut commencer ailleurs qu'au premier coup. */
+export const coupNo = (fens: string[], ply: number) => +fens[ply].split(' ')[5];
+
 const hash = (s: string) => {
   let h = 5381;
   let g = 52711;
@@ -39,7 +42,8 @@ const hash = (s: string) => {
   return ((h >>> 0).toString(36) + (g >>> 0).toString(36)).slice(0, 12);
 };
 
-export const looksLikePgn = (s: string) => /\b1\.\s*[a-hNBRQKO]/.test(s) && s.length < 200_000;
+/** Une partie part du coup 1, ou d'une position donnée en tête : elle peut alors commencer à n'importe quel numéro. */
+export const looksLikePgn = (s: string) => (/\[FEN "/.test(s) ? /\b\d+\.(\.\.)?\s*[a-hNBRQKO]/ : /\b1\.\s*[a-hNBRQKO]/).test(s) && s.length < 200_000;
 
 /** Lit un PGN, même collé avec du texte autour. Renvoie un message clair en cas d'échec. */
 export function readGame(raw: string): ParsedGame {
@@ -48,7 +52,7 @@ export function readGame(raw: string): ParsedGame {
   if (firstTag > 0) text = text.slice(firstTag);
   // tout ce qui suit le résultat final n'est pas la partie
   const body = text.replace(/^(\s*\[\w+ "[^\n]*"\]\s*)+/, '');
-  if (!looksLikePgn(body)) throw new Error(t('I don’t see a game in there. Paste the full PGN, the one with “1. e4 …”.', 'Je ne vois pas de partie là-dedans. Colle le PGN complet, celui qui contient « 1. e4 … ».', 'Aquí no veo ninguna partida. Pega el PGN completo, el que contiene «1. e4 …».'));
+  if (!looksLikePgn(text)) throw new Error(t('I don’t see a game in there. Paste the full PGN, the one with “1. e4 …”.', 'Je ne vois pas de partie là-dedans. Colle le PGN complet, celui qui contient « 1. e4 … ».', 'Aquí no veo ninguna partida. Pega el PGN completo, el que contiene «1. e4 …».'));
   const head = text.slice(0, text.length - body.length);
   const end = body.replace(/\{[^}]*\}/g, (c) => '_'.repeat(c.length)).search(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)(?=\s|$)/);
   const moves = end >= 0 ? body.slice(0, end) + ' ' + body.slice(end).trim().split(/\s/)[0] : body;
@@ -107,6 +111,6 @@ export function readGame(raw: string): ParsedGame {
     out.fens.push(makeFen(pos.toSetup()));
   }
   if (out.moves.length < 2) throw new Error(t('This game is too short to analyze.', 'Cette partie est trop courte pour être analysée.', 'Esta partida es demasiado corta para analizarla.'));
-  out.id = hash([out.white, out.black, h.get('Date'), out.moves.map((m) => m.uci).join('')].join('|'));
+  out.id = hash([...(out.startFen === INITIAL_FEN ? [] : [out.startFen]), out.white, out.black, h.get('Date'), out.moves.map((m) => m.uci).join('')].join('|'));
   return out;
 }

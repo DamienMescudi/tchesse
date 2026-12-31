@@ -2,6 +2,8 @@
 
 mod chesscom;
 mod engine;
+mod github;
+mod maj;
 mod parties;
 mod puzzles;
 mod stockfish;
@@ -57,6 +59,7 @@ fn main() {
         .manage(parties::Parties::new(home.join("data/parties.db")))
         .manage(engine::Engine::new(home.join("engine/stockfish.exe")))
         .manage(store::Store::new(home.join("data")))
+        .manage(maj::ranger())
         .manage(Home(home))
         .setup(move |app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
@@ -82,9 +85,14 @@ fn main() {
             engine::live_start,
             engine::live_stop,
             engine::noter_coups,
+            engine::stockfish_joue,
             stockfish::stockfish_nom,
             stockfish::stockfish_derniere,
             stockfish::stockfish_installer,
+            maj::maj_ici,
+            maj::maj_chercher,
+            maj::maj_installer,
+            maj::maj_relancer,
             puzzles::puzzles,
             puzzles::puzzle_stats,
             parties::parties_infos,
