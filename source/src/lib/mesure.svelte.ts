@@ -1,5 +1,6 @@
 // Sur mesure : lit mes dix dernières parties, garde la liste de mes erreurs, et la série en cours (data/mesure.json).
 import { cancelAnalysis, loadDoc, saveDoc } from './backend';
+import { nomJoueur } from './bots/noms';
 import { lireErreur } from './erreurs';
 import { etudier } from './etude';
 import { avancer, biblio, noter, profil, sauver } from './etat.svelte';
@@ -46,7 +47,7 @@ export async function lireParties() {
     await rafraichir();
     if (moi !== tour) return;
     // sans réseau, les parties déjà rangées suffisent
-    const jeux: { id: string; contre: string; p?: Partie }[] = parties.liste.length
+    const jeux: { id: string; contre: string; p?: Partie }[] = parties.chess.length
       ? parties.liste.slice(0, PARTIES).map((p) => ({ id: p.g.id, contre: p.lui.nom, p }))
       : [...biblio.fiches].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, PARTIES).map((f) => ({ id: f.id, contre: f.moi === 'white' ? f.noirs : f.blancs }));
     if (!jeux.length) mesure.erreur = parties.erreur;
@@ -71,12 +72,13 @@ export async function lireParties() {
     }
     for (const j of aLire) {
       const { g, moi: camp } = j.p!;
-      mesure.ici = { contre: j.contre, fen: g.fens[0], part: 0 };
+      const contre = nomJoueur(j.contre, g.link);
+      mesure.ici = { contre, fen: g.fens[0], part: 0 };
       let vu = 0;
       const r = await etudier(g, camp, Math.min(18, profil.profondeur), (k) => {
         if (moi !== tour || k < vu) return;
         vu = k;
-        mesure.ici = { contre: j.contre, fen: g.fens[k], part: (k + 1) / g.fens.length };
+        mesure.ici = { contre, fen: g.fens[k], part: (k + 1) / g.fens.length };
       }, () => moi === tour);
       if (moi !== tour) return;
       if (!r) break; // une autre analyse a pris la main

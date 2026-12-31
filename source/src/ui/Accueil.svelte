@@ -7,6 +7,7 @@
   import { mega, pourcent, t } from '../lib/langue.svelte';
   import { installer, maj, relancer, versionDe } from '../lib/maj.svelte';
   import { MOT, CADENCE, ficheDe, parties, quand, rafraichir, type Partie } from '../lib/parties.svelte';
+  import { nomJoueur } from '../lib/bots/noms';
   import { aller } from '../lib/nav.svelte';
   import { lireRapport } from '../lib/rapports';
   import Icone from './Icone.svelte';
@@ -39,7 +40,7 @@
     }
     aller({ nom: 'analyse', id: p.g.id, lance: true });
   }
-  const der = $derived(parties.liste[0]);
+  const der = $derived(profil.pseudo ? parties.liste[0] : undefined);
   const fin = (p: Partie): [string, string] => {
     const u = p.g.moves[p.g.moves.length - 1].uci;
     return [u.slice(0, 2), u.slice(2, 4)];
@@ -69,7 +70,7 @@
       {@const f = ficheDe(der)}
       <button class="ech" onclick={() => ouvrir(der)} aria-label={t('Open this game', 'Ouvrir cette partie', 'Abrir esta partida')}><Mini fen={der.g.fens[der.g.fens.length - 1]} noirs={der.moi === 'black'} dernier={fin(der)} /></button>
       <h1>{MOT[der.issue]}</h1>
-      <p class="deux"><span>{t('against', 'contre', 'contra')} {der.lui.nom}</span><b>{quand(der.c.end_time)}{#if f?.precision != null}, {pourcent(Math.round(f.precision))} {t('accuracy', 'de précision', 'de precisión')}{/if}</b></p>
+      <p class="deux"><span>{t('against', 'contre', 'contra')} {nomJoueur(der.lui.nom, der.g.link)}</span><b>{quand(der.c.end_time)}{#if f?.precision != null}, {pourcent(Math.round(f.precision))} {t('accuracy', 'de précision', 'de precisión')}{/if}</b></p>
       <button class="bouton fort" onclick={() => ouvrir(der)}>{f ? t('View analysis', 'Voir l’analyse', 'Ver el análisis') : t('Analyze this game', 'Analyser cette partie', 'Analizar esta partida')}</button>
     {:else if profil.pseudo && parties.charge}
       <h1>{t('One moment', 'Un instant', 'Un momento')}</h1>

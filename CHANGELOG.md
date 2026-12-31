@@ -2,6 +2,29 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org).
 
+## [0.4.0] - 2026-12-31
+
+### Changed
+
+- Revenge is rebuilt around learning. It shows the move you played and why it was wrong, lets you look for a better one, explains each wrong try, then gives you the rule to remember.
+- In an analysis, the main button jumps to the next key moment of the game. The arrows around it go to the start, the previous move, the next move and the end.
+- Revenge comes in sets of ten positions at most. The ones you missed can be replayed at the end, with the rules to work on.
+
+### Added
+
+- Games against the bots are saved when they end, and listed with your Chess.com games.
+- An analysis that was cut short picks up where it stopped, even after the app was closed.
+- In Revenge, play out what followed your move and what the right move leads to, ask for a hint, skip a position, or open the game at that moment.
+- When your answer is as good as the expected one, Revenge says so.
+
+### Fixed
+
+- A game against a bot that was already analyzed is no longer analyzed again.
+
+### Removed
+
+- The review calendar and the “Up next” boards in Revenge.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
@@ -35,5 +58,6 @@ First public release.
 - Stockfish is downloaded from its official page and checked before it is installed.
 - English, French and Spanish.
 
+[0.4.0]: https://github.com/DamienMescudi/tchesse/releases/tag/v0.4.0
 [0.3.0]: https://github.com/DamienMescudi/tchesse/releases/tag/v0.3.0
 [0.2.0]: https://github.com/DamienMescudi/tchesse/releases/tag/v0.2.0

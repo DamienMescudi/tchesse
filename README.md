@@ -65,7 +65,7 @@ Any game you've analyzed opens in the Lab in one click.
 
 - **Tailored**: puzzles taken from your own mistakes.
 - **Rapid Fire**: as many puzzles as you can against the clock.
-- **Revenge**: the ones you missed come back.
+- **Revenge**: your own mistakes come back. See why the move was wrong, find the right one, keep the rule.
 - **Practice**: you pick the theme and the level.
 - **Create**: brand-new puzzles, taken from real tournament games.
 

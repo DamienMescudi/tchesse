@@ -7,7 +7,8 @@
   import { ouvertureDe } from '../lib/book';
   import { opposite, posOf } from '../lib/chess';
   import { abandonner, commencer, duel, entrer, FINS, jouer, pgnDe, quitter, relancer, reprendreCoup, reste, sortir, trait, type Choix } from '../lib/duel.svelte';
-  import { profil } from '../lib/etat.svelte';
+  import { biblio, profil } from '../lib/etat.svelte';
+  import { readGame } from '../lib/pgn';
   import { t } from '../lib/langue.svelte';
   import { materielDe } from '../lib/materiel';
   import { aller, nav } from '../lib/nav.svelte';
@@ -100,6 +101,7 @@
     quitter();
   }
   const revanche = () => commencer({ bot: p!.bot, camp: opposite(p!.moi), cadence: p!.cadence }, p!.libre ? p!.fens[0] : undefined);
+  const analysee = $derived(!!p?.fin && p.coups.length > 1 && biblio.fiches.some((f) => f.id === readGame(pgnDe(p!)).id));
   const analyser = () => aller({ nom: 'analyse', pgn: pgnDe(p!), moi: p!.moi, lance: true });
 
   function touche(e: KeyboardEvent) {
@@ -149,7 +151,7 @@
           {:else if issue === 'gagne' && p.repris}<p class="petit doux">{t(`You took back ${s(p.repris, 'move', 'coup', 'jugada')}, so this win doesn’t count in your record.`, `Tu as repris ${s(p.repris, 'move', 'coup', 'jugada')} : cette victoire ne compte pas dans ton bilan.`, `Has deshecho ${s(p.repris, 'move', 'coup', 'jugada')}: esta victoria no cuenta en tu historial.`)}</p>
           {:else if bilan(bot.nom)}<p class="petit doux">{t(`Against ${nomBot(bot.nom)}: `, `Contre ${bot.nom} : `, `Contra ${nomBot(bot.nom)}: `)}{bilan(bot.nom)}.</p>{/if}
           <div class="deux"><button class="bouton pas" onclick={revanche}>{t('Rematch', 'Revanche', 'Revancha')}</button><button class="bouton pas" onclick={autre}>{t('Another bot', 'Autre bot', 'Otro bot')}</button></div>
-          <button class="bouton fort geant" disabled={p.coups.length < 2} onclick={analyser}>{t('Analyze the game', 'Analyser la partie', 'Analizar la partida')}</button>
+          <button class="bouton fort geant" disabled={p.coups.length < 2} onclick={analyser}>{analysee ? t('View analysis', 'Voir l’analyse', 'Ver el análisis') : t('Analyze the game', 'Analyser la partie', 'Analizar la partida')}</button>
         {:else}
           <div class="deux" class:seul={!!p.cadence}>
             {#if !p.cadence}<button class="bouton pas" disabled={!p.coups.some((c) => c.color === p.moi)} onclick={reprendreCoup}>{t('Take back my move', 'Reprendre mon coup', 'Deshacer mi jugada')}</button>{/if}

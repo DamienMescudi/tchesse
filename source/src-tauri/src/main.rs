@@ -79,6 +79,7 @@ fn main() {
             read_clipboard,
             store::load_doc,
             store::save_doc,
+            store::delete_doc,
             store::reset,
             engine::analyze,
             engine::cancel_analysis,

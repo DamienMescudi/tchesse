@@ -113,7 +113,8 @@
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
     if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).tagName === 'BUTTON') return;
     if (e.key.startsWith('Arrow')) (document.activeElement as HTMLElement | null)?.blur();
-    if (e.key === 'ArrowRight' || ((e.key === 'Enter' || e.key === ' ') && onglet === 'resume' && !libre)) suite();
+    if (e.key === 'ArrowRight') va(ply + 1);
+    else if ((e.key === 'Enter' || e.key === ' ') && onglet === 'resume' && !libre) tempsFort();
     else if (e.key === 'ArrowLeft') va(ply - 1);
     else if (e.key === 'Home') va(-1);
     else if (e.key === 'End') va(r.plies.length - 1);
@@ -246,11 +247,14 @@
   }
   const expliquer = () => ((profil.remarques = !profil.remarques), sauver());
   const NOTABLES: Verdict[] = ['brillant', 'tresbon', 'rate', 'erreur', 'gaffe'];
-  function suite() {
-    if (ply + 1 < r.plies.length) va(ply + 1);
-    else montrer('loin');
-  }
+  const bout = $derived(ply + 1 >= r.plies.length);
   const prochain = $derived(r.plies.findIndex((p) => p.ply > ply && NOTABLES.includes(p.verdict)));
+  /** Le gros bouton : le prochain temps fort de la partie, puis les leçons quand il n'y en a plus. */
+  function tempsFort() {
+    if (prochain < 0) return montrer('loin');
+    if (prochain > ply + 1) son.coup(r.plies[prochain].san);
+    va(prochain);
+  }
   function montrer(o: 'resume' | 'loin') {
     quitter();
     exo = null;
@@ -366,15 +370,16 @@
       </div>
       <div class="rang">
         <button class="bascule" role="switch" aria-checked={moteur || !!libre} disabled={!!libre} onclick={() => (moteur = !moteur)}><i></i>{t('Live Stockfish', 'Stockfish en direct', 'Stockfish en directo')}</button>
-        {#if lignes}<span class="petit doux chiffres">{t('Depth', 'Profondeur', 'Profundidad')} {lignes.depth}</span>{:else}<button class="lien petit" onclick={() => aller({ nom: 'labo', partie: r.game, ply, cote: orientation })}>{t('Open in the Lab', 'Ouvrir dans le labo', 'Abrir en el laboratorio')}</button>{/if}
+        {#if lignes}<span class="petit doux chiffres">{t('Depth', 'Profondeur', 'Profundidad')} {lignes.depth}</span>{:else}<button class="lien petit" onclick={() => aller({ nom: 'labo', partie: r.game, ply, cote: orientation })}>{t('Open in the Lab', 'Ouvrir dans le labo', 'Ir al laboratorio')}</button>{/if}
+        <button class="rond" onclick={() => (tourne = !tourne)} aria-label={t('Flip the board', 'Retourner le plateau', 'Girar el tablero')} title={t('Flip the board', 'Retourner le plateau', 'Girar el tablero')}><Icone nom="tourner" taille={16} /></button>
       </div>
       {#if moteur && !libre}<div class="vivant">{#if lignes}<Lignes fen={lignes.fen} lines={lignes.lines} />{:else}<p class="petit doux">{posOf(fen).isEnd() ? t('The game is over.', 'La partie est finie.', 'La partida ha terminado.') : t('Stockfish is thinking…', 'Stockfish réfléchit…', 'Stockfish está pensando…')}</p>{/if}</div>{/if}
       <div class="pied nav">
         <button class="bouton" onclick={() => va(-1)} aria-label={t('Start', 'Début', 'Inicio')} title={t('Start', 'Début', 'Inicio')} disabled={ply < 0}><Icone nom="debut" taille={17} /></button>
         <button class="bouton" onclick={() => va(ply - 1)} aria-label={t('Previous move', 'Coup précédent', 'Jugada anterior')} title={t('Previous move', 'Coup précédent', 'Jugada anterior')} disabled={ply < 0}><Icone nom="gauche" taille={17} /></button>
-        <button class="bouton fort geant" onclick={suite}>{ply + 1 < r.plies.length ? t('Next', 'Suivant', 'Siguiente') : t('My lessons', 'Mes leçons', 'Mis lecciones')}</button>
-        <button class="bouton" onclick={() => va(prochain)} disabled={prochain < 0} aria-label={t('Next key moment', 'Prochain moment clé', 'Próximo momento clave')} title={t('Next key moment', 'Prochain moment clé', 'Próximo momento clave')}><Icone nom="fin" taille={17} /></button>
-        <button class="bouton" onclick={() => (tourne = !tourne)} aria-label={t('Flip the board', 'Retourner le plateau', 'Girar el tablero')} title={t('Flip the board', 'Retourner le plateau', 'Girar el tablero')}><Icone nom="tourner" taille={17} /></button>
+        <button class="bouton fort geant" onclick={tempsFort} title={prochain < 0 ? undefined : t('Go to the next key moment', 'Aller au prochain temps fort', 'Ir al próximo momento clave')}>{prochain < 0 ? t('My lessons', 'Mes leçons', 'Mis lecciones') : t('Key moment', 'Temps fort', 'Momento clave')}</button>
+        <button class="bouton" onclick={() => va(ply + 1)} aria-label={t('Next move', 'Coup suivant', 'Jugada siguiente')} title={t('Next move', 'Coup suivant', 'Jugada siguiente')} disabled={bout}><Icone nom="droite" taille={17} /></button>
+        <button class="bouton" onclick={() => va(r.plies.length - 1)} aria-label={t('End', 'Fin', 'Final')} title={t('End', 'Fin', 'Final')} disabled={bout}><Icone nom="fin" taille={17} /></button>
       </div>
     {:else if onglet === 'loin'}
       <div class="corps">
@@ -491,8 +496,12 @@
   .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
   .var { line-height: 2; }
 
-  .nav { grid-template-columns: 42px 42px 1fr 42px 42px; gap: 7px; }
+  /* retourner le plateau : un geste rare, au bout de la ligne */
+  .rang > :nth-child(2) { margin-left: auto; }
+  .rang > .rond { margin: 0 -9px 0 4px; }
+  .nav { grid-template-columns: repeat(2, minmax(34px, 42px)) minmax(max-content, 1fr) repeat(2, minmax(34px, 42px)); gap: 7px; }
   .nav .bouton { padding: 0 0 4px; }
+  .nav .geant { padding-inline: 12px; }
   .deux { grid-template-columns: auto 1fr; align-items: stretch; }
   .deux .geant { font-size: var(--t3); }
 

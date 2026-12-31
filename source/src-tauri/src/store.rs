@@ -37,6 +37,16 @@ pub fn load_doc(store: tauri::State<'_, Store>, name: String) -> Result<Option<S
     }
 }
 
+#[tauri::command]
+pub fn delete_doc(store: tauri::State<'_, Store>, name: String) -> Result<(), String> {
+    let path = store.path(&name)?;
+    let _g = store.lock.lock().unwrap();
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
+
 /// Remise à zéro : tous les documents du joueur disparaissent. Les bases de puzzles et de parties restent.
 #[tauri::command]
 pub fn reset(store: tauri::State<'_, Store>) -> Result<(), String> {

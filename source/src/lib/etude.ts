@@ -1,5 +1,5 @@
 // L'étude d'une partie : Stockfish la lit, le rapport est rangé, et mes gaffes deviennent des puzzles à moi.
-import { analyse, saveDoc } from './backend';
+import { analyse, deleteDoc, loadDoc, saveDoc } from './backend';
 import { chantier, derouler, etiqueter, REGLE_GAFFE } from './atelier';
 import type { Color } from './chess';
 import type { EngineLine } from './evalmath';
@@ -11,9 +11,33 @@ import { buildReport, MAUVAIS, type Report } from './report';
 type Gaffe = { id: string; ply: number };
 let suites: Promise<void> = Promise.resolve();
 
+/** L'analyse en cours, rangée au fil de l'eau : coupée, elle reprend où elle en était. */
+interface Cours { id: string; profondeur: number; evals: (EngineLine[] | null)[] }
+async function lire(g: ParsedGame, profondeur: number, lu: (k: number, lignes: EngineLine[]) => void): Promise<EngineLine[][] | null> {
+  const c = await loadDoc<Cours>('cours').catch(() => null);
+  const evals = c?.id === g.id && c.profondeur === profondeur && c.evals.length === g.fens.length ? c.evals : g.fens.map(() => null);
+  const reste = evals.flatMap((x, k) => (x ? [] : [k]));
+  evals.forEach((x, k) => x && lu(k, x));
+  const garder = () => saveDoc('cours', { id: g.id, profondeur, evals }).catch(() => {});
+  let le = Date.now();
+  const r = await analyse(reste.map((k) => g.fens[k]), profondeur, 3, (i, lignes) => {
+    evals[reste[i]] = lignes;
+    lu(reste[i], lignes);
+    if (Date.now() - le < 1500) return;
+    le = Date.now();
+    void garder();
+  });
+  if (!r) {
+    await garder();
+    return null;
+  }
+  r.forEach((lignes, i) => (evals[reste[i]] = lignes));
+  return evals as EngineLine[][];
+}
+
 /** Null si l'analyse a été coupée. `lu` est appelé à chaque position lue. */
 export async function etudier(g: ParsedGame, moi: Color, profondeur: number, lu: (k: number, lignes: EngineLine[]) => void, vivant: () => boolean): Promise<Report | null> {
-  const evals = await analyse(g.fens, profondeur, 3, lu);
+  const evals = await lire(g, profondeur, lu);
   if (!evals || !vivant()) return null;
   const r = buildReport(g, evals, moi, profondeur);
   await saveDoc(`partie-${g.id}`, r);
@@ -37,6 +61,7 @@ export async function etudier(g: ParsedGame, moi: Color, profondeur: number, lu:
   await ranger({
     id: g.id, blancs: g.white, noirs: g.black, moi, resultat: g.result, date: g.date, titre: r.titre, precision: r[moi].precision, ouverture: r.opening?.nom, fautes, comptes: r[moi].comptes, cadeaux: r.cadeaux, le: Date.now(), langue: r.langue,
   });
+  await deleteDoc('cours').catch(() => {});
   avancer('analyse');
   return r;
 }

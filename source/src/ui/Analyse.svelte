@@ -54,14 +54,15 @@
     if (v?.pgn) {
       if (v.moi) {
         // une partie jouée ici : pas besoin de demander qui je suis
-        onglet = 'toutes';
-        montrer(readGame(v.pgn), v.moi);
+        const g = readGame(v.pgn), p = parties.liste.find((x) => x.g.id === g.id);
+        if (!p || !cinq.includes(p)) onglet = 'toutes';
+        montrer(g, v.moi, p);
       } else {
         texte = v.pgn;
         onglet = 'coller';
         lire();
       }
-      if (v.lance && sujet?.moi) void lancer();
+      if (v.lance && sujet?.moi) void action();
       void rafraichir();
       return;
     }
@@ -77,7 +78,7 @@
     await rafraichir();
     if (arret) return;
     if (!sujet && parties.liste.length) poser(parties.liste.find((p) => p.g.id === attendu) ?? parties.liste[0]);
-    if (v?.lance && sujet && !rapport && !ficheId(sujet.g.id)) void lancer();
+    if (v?.lance && sujet) void action();
   });
   onDestroy(() => {
     arret = true;
@@ -186,7 +187,13 @@
     void cancelAnalysis();
     calcul = null;
   }
-  const action = () => (rapport ? aller({ nom: 'rapport', rapport }) : void lancer());
+  /** Une partie déjà analysée s'ouvre ; Stockfish ne la relit jamais. */
+  async function action() {
+    if (!sujet?.moi || calcul) return;
+    const r = rapport ?? (ficheId(sujet.g.id) ? await lireRapport(sujet.g.id) : null);
+    if (r) aller({ nom: 'rapport', rapport: r });
+    else await lancer();
+  }
 
   // ---------- l'échiquier ----------
   const jeu = $derived(sujet?.g);
@@ -235,7 +242,8 @@
     const l: [string, string][] = [];
     if (o) l.push([t('Opening', 'Ouverture', 'Apertura'), `${o.nom} (${o.eco})`]);
     l.push([t('Result', 'Fin de partie', 'Resultado'), finDe(jeu.termination) || jeu.result]);
-    if (c || rythme) l.push([t('Time control', 'Cadence', 'Ritmo'), [rythme ? CADENCE[rythme] : '', c].filter(Boolean).join(', ')]);
+    const cadence = [rythme && CADENCE[rythme], c].filter(Boolean).join(', ');
+    if (cadence) l.push([t('Time control', 'Cadence', 'Ritmo'), cadence]);
     if (sujet?.p) l.push([t('Played', 'Jouée', 'Jugada'), quand(sujet.p.c.end_time)]);
     else if (jeu.date) l.push([t('Played on', 'Jouée le', 'Jugada el'), new Date(jeu.date).toLocaleDateString(pays(), { day: 'numeric', month: 'long', year: 'numeric' })]);
     l.push([t('Length', 'Longueur', 'Duración'), t(`${n} move${n === 1 ? '' : 's'}`, `${n} coups`, `${n} jugada${n === 1 ? '' : 's'}`)]);
@@ -342,7 +350,7 @@
               <button role="option" aria-selected={sujet?.g.id === p.g.id} class:on={sujet?.g.id === p.g.id} disabled={!!calcul} onclick={() => poser(p)}>
                 <span class="ech"><Mini fen={p.g.fens[p.g.fens.length - 1]} noirs={p.moi === 'black'} dernier={[u.slice(0, 2), u.slice(2, 4)]} /><span class="coin"><Issue issue={p.issue} /></span></span>
                 <b class:pas={n === null}>{#if n !== null}{n}<small>%</small>{:else}{quandCourt(p.c.end_time)}{/if}</b>
-                <span class="petit">{p.lui.nom}</span>
+                <span class="petit">{nomJoueur(p.lui.nom, p.g.link)}</span>
               </button>
             {/each}
           </div>
@@ -362,7 +370,7 @@
             <li class="jour">{g.j}</li>
             {#each g.l as p (p.c.url)}
               {@const n = precision(ficheDe(p))}
-              <li><button class:on={sujet?.g.id === p.g.id} disabled={!!calcul} onclick={() => poser(p)} ondblclick={action}><Issue issue={p.issue} /><span class="nom"><strong>{p.lui.nom}</strong> <span class="doux">{p.lui.elo}</span></span><span class="cad"><Icone nom={ICONE_CADENCE[p.c.time_class] ?? 'horloge'} taille={13} />{cadenceDe(p.g.timeControl)}</span><b class="gros" class:vide={n === null}>{#if n !== null}{n}<small>%</small>{:else}–{/if}</b></button></li>
+              <li><button class:on={sujet?.g.id === p.g.id} disabled={!!calcul} onclick={() => poser(p)} ondblclick={action}><Issue issue={p.issue} /><span class="nom"><strong>{nomJoueur(p.lui.nom, p.g.link)}</strong> <span class="doux">{p.lui.elo || ''}</span></span><span class="cad">{#if p.g.timeControl}<Icone nom={ICONE_CADENCE[p.c.time_class] ?? 'horloge'} taille={13} />{cadenceDe(p.g.timeControl)}{/if}</span><b class="gros" class:vide={n === null}>{#if n !== null}{n}<small>%</small>{:else}–{/if}</b></button></li>
             {/each}
           {/each}
           {#if vieilles.length}<li class="jour">{t('Already analyzed', 'Déjà analysées', 'Ya analizadas')}</li>{/if}

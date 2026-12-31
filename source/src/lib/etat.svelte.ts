@@ -1,12 +1,12 @@
 // Tout ce que TCHESSE retient du joueur, sauvegardé dans data/profil.json.
-import { loadDoc, saveDoc, type Puzzle } from './backend';
+import { deleteDoc, loadDoc, saveDoc, type Puzzle } from './backend';
 import { regleSon, type Groupe } from './son';
 import type { Verdict } from './report';
 import type { Tag } from './explain';
 import type { Difficulte } from './atelier';
 import type { Sorte } from './creations.svelte';
 import type { Choix } from './duel.svelte';
-import { parler, rang, t, type Langue } from './langue.svelte';
+import { parler, t, type Langue } from './langue.svelte';
 
 export interface Fantome {
   p: Puzzle;
@@ -144,12 +144,6 @@ function moderniser() {
     const { joue, partie, ply } = p.perso;
     p.perso = { blancs: m?.[1] ?? '', noirs: m?.[2] ?? '', joue, partie, ply };
   }
-}
-/** « X contre Y, 12e coup » */
-export function titrePerso(x: Puzzle): string {
-  const p = x.perso!, n = +x.fen.split(' ')[5];
-  if (!p.blancs && !p.noirs) return t(`Move ${n}`, `${rang(n)} coup`, `Jugada ${n}`);
-  return t(`${p.blancs} vs ${p.noirs}, move ${n}`, `${p.blancs} contre ${p.noirs}, ${rang(n)} coup`, `${p.blancs} contra ${p.noirs}, jugada ${n}`);
 }
 
 // ---------- jours, quêtes ----------
@@ -300,7 +294,11 @@ export const biblio = $state<{ fiches: Fiche[] }>({ fiches: [] });
 export async function chargerBiblio() {
   biblio.fiches = (await loadDoc<Fiche[]>('parties')) ?? [];
 }
+/** Une analyse pèse quelques dizaines de Ko : on garde les 500 dernières, soit une vingtaine de Mo. */
+const GARDEES = 500;
 export async function ranger(f: Fiche) {
-  biblio.fiches = [f, ...biblio.fiches.filter((x) => x.id !== f.id)].slice(0, 500);
+  const l = [f, ...biblio.fiches.filter((x) => x.id !== f.id)];
+  biblio.fiches = l.slice(0, GARDEES);
   await saveDoc('parties', $state.snapshot(biblio.fiches));
+  for (const x of l.slice(GARDEES)) await deleteDoc(`partie-${x.id}`).catch(() => {});
 }

@@ -22,6 +22,7 @@
   import Plateau from './Plateau.svelte';
   import Resoudre from './Resoudre.svelte';
   import San from './San.svelte';
+  import Serie from './Serie.svelte';
   import Tete from './Tete.svelte';
   import Trait from './Trait.svelte';
 
@@ -152,7 +153,7 @@
 <div class="scene">
   <section class="jeu" class:plein={vue === 'fin' || (vue !== 'jeu' && !ex && !mesure.ici)}>
     {#if vue === 'jeu' && serie && etape}
-      <div class="bande"><strong>{t('Puzzle', 'Puzzle', 'Problema')} {sur(serie.i + 1, serie.etapes.length)}</strong><span class="serie">{#each serie.etapes as x, i}<i class:f={x.ok} class:x={x.ok === false} class:ici={i === serie.i && x.ok === undefined}></i>{/each}</span></div>
+      <div class="bande"><strong>{t('Puzzle', 'Puzzle', 'Problema')} {sur(serie.i + 1, serie.etapes.length)}</strong><Serie faits={serie.etapes.map((x) => x.ok)} ici={serie.i} /></div>
       <div class="pl">{#key etape.p.id}<Resoudre bind:this={resoudre} puzzle={etape.p} insister={!profil.libre.reponse} onfin={fin} onrate={erreur} onpret={(c) => (camp = c)} />{/key}</div>
       <Trait {camp} texte={fini ? t('Final position', 'Position finale', 'Posición final') : undefined} />
     {:else if vue === 'fin' && serie}<Affiche piece="pion" effet="grain" mot={sur(bons, serie.etapes.length)} dit={nouvelle} onclick={() => lancer(null)} />
@@ -222,11 +223,6 @@
   .bande .lien { margin-left: auto; flex: none; font-size: var(--t5); }
   .nav { margin-left: auto; flex: none; display: flex; align-items: center; gap: 2px; font-weight: 650; }
   .nav .rond { width: 29px; height: 29px; }
-  .serie { display: flex; gap: 4px; flex: 1; justify-content: flex-end; }
-  .serie i { width: clamp(16px, 2vw, 34px); height: 7px; border-radius: 2px; background: rgb(255 255 255 / 0.17); }
-  .serie .ici { background: var(--sur-sol); }
-  .f { background: #3FA15A !important; }
-  .x { background: #D8432E !important; }
   .faux { color: #ff8a75; }
   .lit { display: grid; gap: 9px; }
   .lit p { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }

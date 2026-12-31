@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { chargerJouees } from './lib/parties.svelte';
   import { charger, chargerBiblio, annonces, scene, profil, toutSon, ecrire } from './lib/etat.svelte';
   import { health } from './lib/backend';
   import { varsDe } from './lib/palettes';
@@ -45,6 +46,7 @@
       if (h.engine) void identifier();
       await charger();
       await chargerBiblio();
+      void chargerJouees().catch(() => {});
       void relireFiches();
     } catch (e) {
       panne = e ?? '';

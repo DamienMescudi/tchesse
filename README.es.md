@@ -65,7 +65,7 @@ Una partida analizada se abre en el laboratorio con un clic.
 
 - **A medida**: problemas sacados de tus propios errores.
 - **Ráfaga**: todos los problemas que puedas contra el reloj.
-- **Revancha**: los que fallaste vuelven.
+- **Revancha**: tus propios errores vuelven. Mira por qué la jugada era mala, encuentra la correcta y quédate con la regla.
 - **Libre**: eliges el tema y el nivel.
 - **Crear**: problemas inéditos, sacados de partidas de torneo reales.
 

@@ -8,6 +8,7 @@ import { lireErreur } from './erreurs';
 import { profil, sauver } from './etat.svelte';
 import { t } from './langue.svelte';
 import { materielDe } from './materiel';
+import { garderJouee } from './parties.svelte';
 import type { GameMove } from './pgn';
 import { son } from './son';
 
@@ -237,6 +238,7 @@ function finir(gagne: Color | null, par: Fin) {
   geler();
   const d = p!;
   d.fin = { gagne, par };
+  if (d.coups.length > 1) garderJouee(pgnDe(d), d.moi);
   humeur = gagne === null ? 'calme' : gagne === d.moi ? 'bourde' : 'attaque';
   garder();
   if (gagne === d.moi) son.victoire();

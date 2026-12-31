@@ -70,6 +70,7 @@ let efface = false;
 export const saveDoc = async (name: string, v: unknown) => {
   if (!efface) await invoke<void>('save_doc', { name, json: JSON.stringify(v) });
 };
+export const deleteDoc = (name: string) => invoke<void>('delete_doc', { name });
 export const chesscomRecent = (username: string, limit = 30) => invoke<ChessComGame[]>('chesscom_recent', { username, limit });
 export const chesscomElos = (username: string) => invoke<{ blitz: number | null; rapid: number | null }>('chesscom_elos', { username });
 export const puzzleStats = () => invoke<PuzzleStats>('puzzle_stats');

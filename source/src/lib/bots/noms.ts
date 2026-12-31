@@ -6,6 +6,8 @@ const METAUX: Record<string, [string, string]> = {
   Étain: ['Tin', 'Estaño'], Plomb: ['Lead', 'Plomo'], Cuivre: ['Copper', 'Cobre'], Zinc: ['Zinc', 'Zinc'], Mercure: ['Mercury', 'Mercurio'], Nickel: ['Nickel', 'Níquel'],
   Cobalt: ['Cobalt', 'Cobalto'], Chrome: ['Chrome', 'Cromo'], Titane: ['Titanium', 'Titanio'], Tungstène: ['Tungsten', 'Tungsteno'],
 };
+/** Un des adversaires du logiciel, d'après le nom rangé dans la partie. */
+export const estBot = (nom: string) => nom in METAUX || nom === 'Stockfish';
 export function nomBot(cle: string): string {
   const m = METAUX[cle];
   return m ? t(m[0], cle, m[1]) : cle;

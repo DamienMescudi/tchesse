@@ -65,7 +65,7 @@ Une partie analysée s'ouvre dans le labo en un clic.
 
 - **Sur mesure** : des puzzles tirés de tes propres erreurs.
 - **Rafale** : le plus de puzzles possible contre la montre.
-- **Revanche** : ceux que tu as ratés reviennent.
+- **Revanche** : tes propres erreurs reviennent. Vois pourquoi le coup était mauvais, trouve le bon, garde la règle.
 - **Libre** : tu choisis le thème et le niveau.
 - **Créer** : des puzzles inédits, tirés de vraies parties de tournoi.
 

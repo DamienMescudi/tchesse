@@ -1,7 +1,6 @@
 <script lang="ts">
   // Ce qu'on apprend d'un puzzle terminé : le thème, sa définition, la difficulté.
   import type { Puzzle } from '../lib/backend';
-  import { titrePerso } from '../lib/etat.svelte';
   import { nombre, t } from '../lib/langue.svelte';
   import { objetDe } from '../lib/objets3d';
   import { ART } from '../lib/oeuvre';
@@ -18,8 +17,7 @@
   <h2>{titre ?? (ok ? t('Solved', 'Réussi', 'Resuelto') : t('Missed', 'Raté', 'Fallado'))}</h2>
   {#if delta}<p class="d" class:monte={delta > 0}><b>{delta > 0 ? '+' : '−'}{Math.abs(delta)}</b> {t('rating', 'de niveau', 'de nivel')}</p>{/if}
   {#if su}<p class="t"><strong>{su.nom}</strong>{su.def}</p>{/if}
-  <p class="petit doux">{puzzle.perso ? titrePerso(puzzle)
-    : puzzle.origine ? t(`Estimated rating: ${puzzle.rating}. Created by Stockfish from a tournament game.`, `Niveau estimé : ${puzzle.rating}. Créé par Stockfish, à partir d’une partie de tournoi.`, `Nivel estimado: ${puzzle.rating}. Creado por Stockfish a partir de una partida de torneo.`)
+  <p class="petit doux">{puzzle.origine ? t(`Estimated rating: ${puzzle.rating}. Created by Stockfish from a tournament game.`, `Niveau estimé : ${puzzle.rating}. Créé par Stockfish, à partir d’une partie de tournoi.`, `Nivel estimado: ${puzzle.rating}. Creado por Stockfish a partir de una partida de torneo.`)
     : t(`Puzzle rated ${puzzle.rating}, played ${nombre(puzzle.plays)} times.`, `Puzzle de niveau ${puzzle.rating}, joué ${nombre(puzzle.plays)} fois.`, `Problema de nivel ${puzzle.rating}, jugado ${nombre(puzzle.plays)} veces.`)}</p>
 </div>
 <style>
